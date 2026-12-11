@@ -33,7 +33,7 @@ export function formatUsiaRange(f) {
 }
 
 export const PENGADAAN_STYLE = Object.freeze({
-  CPNS: 'bg-navy-50 text-navy-700 ring-navy-600/20',
+  CPNS: 'bg-slate-100 text-slate-700 ring-slate-500/20',
   'PPPK Guru': 'bg-violet-50 text-violet-700 ring-violet-600/20',
   'PPPK Tenaga Kesehatan': 'bg-teal-50 text-teal-700 ring-teal-600/20',
   'PPPK Teknis': 'bg-sky-50 text-sky-700 ring-sky-600/20',
@@ -44,7 +44,7 @@ export const JENIS_FORMASI_META = Object.freeze({
     key: 'UMUM',
     label: 'Umum',
     badge: 'bg-slate-100 text-slate-700 ring-slate-500/20',
-    bar: 'bg-navy-600',
+    bar: 'bg-slate-800',
   },
   DISABILITAS: {
     key: 'DISABILITAS',

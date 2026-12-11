@@ -9,10 +9,10 @@ import {
   ExternalLink,
   FileText,
   GraduationCap,
+  Heart,
   Loader2,
   MapPin,
   Search,
-  Star,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -20,19 +20,19 @@ import { SSCASN_DAFTAR_URL, SSCASN_FORMASI_URL } from '../data/references';
 import { useFormationDetail } from '../hooks/useFormationDetail';
 import { cx, formatGajiRange, formatNumber, formatUsiaRange, getProdiCompetition } from '../lib/utils';
 import SafeFormattedText from './SafeFormattedText';
-import { JenisFormasiBadge, Modal, PengadaanBadge, ProdiCompetitionBadge } from './ui';
+import { JenisFormasiBadge, Modal, PengadaanBadge, ProdiCompetitionBadge, TagPill } from './ui';
 
 const PRODI_PREVIEW_LIMIT = 20;
 
 function StatBox({ icon: Icon, label, value }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-700">
+    <div className="flex items-start gap-2.5 rounded-lg border border-slate-200/80 bg-[#fafafb] p-3">
+      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600">
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-        <p className="mt-0.5 text-sm font-bold leading-snug text-slate-900">{value}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="mt-0.5 text-sm font-semibold leading-snug text-slate-900">{value}</p>
       </div>
     </div>
   );
@@ -98,20 +98,23 @@ export default function DetailModal({
           <button
             type="button"
             onClick={() => onToggleWatch(f)}
-            className={cx('btn-secondary py-1.5 text-xs', watched && 'border-amber-300 bg-amber-50 text-amber-800')}
+            className={cx(
+              'btn-outline py-1.5 text-xs',
+              watched && 'border-slate-300 bg-slate-100 text-slate-900',
+            )}
           >
-            <Star className={cx('h-4 w-4', watched && 'fill-amber-400 text-amber-500')} />
-            {watched ? 'Tersimpan' : 'Watchlist'}
+            <Heart className={cx('h-3.5 w-3.5', watched ? 'fill-rose-500 text-rose-500' : 'text-slate-400')} />
+            {watched ? 'Tersimpan' : 'Wishlist'}
           </button>
 
-          <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white text-xs font-semibold">
-            <span className="border-r border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-500">Bandingkan:</span>
+          <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+            <span className="border-r border-slate-200 bg-[#fafafa] px-2.5 py-1.5 text-slate-500">Bandingkan:</span>
             <button
               type="button"
               onClick={() => onSetCompareSlot('left', f)}
               className={cx(
                 'px-2.5 py-1.5 transition',
-                slot === 'left' ? 'bg-navy-800 text-white' : 'text-slate-700 hover:bg-slate-100',
+                slot === 'left' ? 'bg-zinc-900 text-white' : 'text-slate-700 hover:bg-slate-50',
               )}
             >
               {slot === 'left' ? '✓ Slot Kiri' : 'Taruh Kiri'}
@@ -121,7 +124,7 @@ export default function DetailModal({
               onClick={() => onSetCompareSlot('right', f)}
               className={cx(
                 'border-l border-slate-200 px-2.5 py-1.5 transition',
-                slot === 'right' ? 'bg-emerald-700 text-white' : 'text-slate-700 hover:bg-slate-100',
+                slot === 'right' ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-50',
               )}
             >
               {slot === 'right' ? '✓ Slot Kanan' : 'Taruh Kanan'}
@@ -135,7 +138,7 @@ export default function DetailModal({
                 onClose();
                 onOpenCompare();
               }}
-              className="btn border border-navy-200 bg-navy-50 py-1.5 text-xs text-navy-800 hover:bg-navy-100"
+              className="btn-outline border-blue-200 bg-blue-50/60 py-1.5 text-xs text-blue-700 hover:bg-blue-50"
             >
               <Columns2 className="h-3.5 w-3.5" /> Buka Layar Kiri–Kanan
             </button>
@@ -146,7 +149,7 @@ export default function DetailModal({
               href={SSCASN_DAFTAR_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-primary ml-auto py-1.5 text-xs"
+              className="btn-dark ml-auto py-1.5 text-xs"
             >
               Daftar di SSCASN <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -155,7 +158,7 @@ export default function DetailModal({
               href={SSCASN_FORMASI_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-secondary ml-auto py-1.5 text-xs"
+              className="btn-outline ml-auto py-1.5 text-xs"
             >
               Portal SSCASN <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -163,25 +166,13 @@ export default function DetailModal({
         </div>
       }
     >
-      <div className="space-y-6 p-5">
+      <div className="space-y-6 p-6">
         <div className="flex flex-wrap items-center gap-1.5">
-          {f.namaEvent && (
-            <span className="inline-flex items-center rounded-md bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-700 ring-1 ring-inset ring-navy-600/20">
-              {f.namaEvent}
-            </span>
-          )}
+          {f.namaEvent && <TagPill tone="neutral">{f.namaEvent}</TagPill>}
           <PengadaanBadge value={f.pengadaan} />
           <JenisFormasiBadge value={f.jenisFormasi} showUmum />
-          {f.jabatanKode && (
-            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-              Kode: {f.jabatanKode}
-            </span>
-          )}
-          {!isRegistrationOpen && (
-            <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-              Pendaftaran Telah Selesai
-            </span>
-          )}
+          {f.jabatanKode && <TagPill tone="subtle">Kode: {f.jabatanKode}</TagPill>}
+          {!isRegistrationOpen && <TagPill tone="subtle">Pendaftaran Telah Selesai</TagPill>}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -192,10 +183,10 @@ export default function DetailModal({
         </div>
 
         <section>
-          <h3 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-            <MapPin className="h-4 w-4 text-navy-600" /> Lokasi Penempatan
+          <h3 className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <MapPin className="h-3.5 w-3.5 text-slate-400" /> Lokasi Penempatan
           </h3>
-          <p className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm leading-relaxed text-slate-800">
+          <p className="rounded-xl border border-slate-200/80 bg-[#fafafb] p-3.5 text-sm leading-relaxed text-slate-800">
             {f.lokasiFormasi}
           </p>
         </section>
@@ -203,23 +194,19 @@ export default function DetailModal({
         {(f.groupPendidikan || prodiList.length > 0) && (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                <GraduationCap className="h-4 w-4 text-navy-600" /> Kualifikasi &amp; Saingan Program Studi
-                {f.groupPendidikan && (
-                  <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-semibold normal-case text-navy-700">
-                    {f.groupPendidikan}
-                  </span>
-                )}
+              <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <GraduationCap className="h-3.5 w-3.5 text-slate-400" /> Kualifikasi &amp; Saingan Program Studi
+                {f.groupPendidikan && <TagPill tone="neutral">{f.groupPendidikan}</TagPill>}
               </h3>
-              <ProdiCompetitionBadge formation={f} size="lg" />
+              <ProdiCompetitionBadge formation={f} />
             </div>
 
             {prodiList.length > 0 && (
-              <div className={cx('rounded-xl p-3.5 ring-1 ring-inset', pc.badge)}>
+              <div className={cx('rounded-xl border p-3.5', pc.badge)}>
                 <div className="flex items-start gap-2.5">
-                  <Users className="mt-0.5 h-5 w-5 shrink-0 opacity-80" />
+                  <Users className="mt-0.5 h-4 w-4 shrink-0 opacity-80" />
                   <div>
-                    <p className="text-sm font-bold">
+                    <p className="text-xs font-semibold sm:text-sm">
                       {pc.sainganCount === 0
                         ? 'Eksklusif 1 Program Studi (0 Prodi Saingan)'
                         : f.isSemuaJurusan
@@ -237,17 +224,17 @@ export default function DetailModal({
             )}
 
             {prodiList.length > 0 ? (
-              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+              <div className="space-y-3 rounded-xl border border-slate-200/80 bg-[#fafafb] p-3.5">
                 {userMatchedProdi.length > 0 && (
                   <div>
-                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
                       Program Studi Pencarian Anda ({userMatchedProdi.length})
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {userMatchedProdi.map((p) => (
                         <span
                           key={p}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800"
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                           {p}
@@ -260,7 +247,7 @@ export default function DetailModal({
                 {rivalProdiBase.length > 0 && (
                   <div>
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                         {userMatchedProdi.length > 0
                           ? `Program Studi Saingan (${formatNumber(rivalProdiBase.length)} jurusan lain)`
                           : `Daftar Program Studi Diterima (${formatNumber(rivalProdiBase.length)} jurusan)`}
@@ -288,7 +275,7 @@ export default function DetailModal({
                         {displayedProdi.map((p) => (
                           <span
                             key={p}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
+                            className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
                           >
                             {p}
                           </span>
@@ -300,7 +287,7 @@ export default function DetailModal({
                       <button
                         type="button"
                         onClick={() => setShowAllProdi((s) => !s)}
-                        className="mt-2.5 text-xs font-bold text-navy-700 hover:underline"
+                        className="mt-2.5 text-xs font-semibold text-blue-600 hover:underline"
                       >
                         {showAllProdi
                           ? 'Ringkas daftar program studi'
@@ -317,18 +304,18 @@ export default function DetailModal({
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-10 text-sm text-slate-500">
-            <Loader2 className="h-5 w-5 animate-spin text-navy-700" />
+          <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-[#fafafb] py-10 text-xs text-slate-500">
+            <Loader2 className="h-4 w-4 animate-spin text-slate-600" />
             Memuat deskripsi pekerjaan &amp; persyaratan resmi…
           </div>
         ) : (
           <>
             {jobdesc && (
               <section>
-                <h3 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                  <FileText className="h-4 w-4 text-navy-600" /> Deskripsi Pekerjaan
+                <h3 className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <FileText className="h-3.5 w-3.5 text-slate-400" /> Deskripsi Pekerjaan
                 </h3>
-                <p className="whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm leading-relaxed text-slate-700">
+                <p className="whitespace-pre-line rounded-xl border border-slate-200/80 bg-[#fafafb] p-3.5 text-sm leading-relaxed text-slate-700">
                   {jobdesc}
                 </p>
               </section>
@@ -337,33 +324,31 @@ export default function DetailModal({
             {persyaratan.length > 0 && (
               <section>
                 <div className="mb-2 flex items-center gap-2">
-                  <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                    <ClipboardList className="h-4 w-4 text-navy-600" /> Persyaratan Administrasi
+                  <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <ClipboardList className="h-3.5 w-3.5 text-slate-400" /> Persyaratan Administrasi
                   </h3>
-                  <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-bold text-navy-700">
-                    {persyaratan.length} dokumen
-                  </span>
+                  <TagPill tone="subtle">{persyaratan.length} dokumen</TagPill>
                 </div>
                 <ol className="space-y-2">
                   {persyaratan.map((item, idx) => (
                     <li
                       key={item.id ?? idx}
-                      className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5"
+                      className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#fafafb] px-3.5 py-2.5"
                     >
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy-100 text-[11px] font-bold text-navy-800">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-[11px] font-semibold text-slate-700">
                         {idx + 1}
                       </span>
                       <div className="min-w-0 flex-1">
                         <SafeFormattedText text={item.nama} className="text-sm leading-relaxed text-slate-700" />
                         {item.jenis_formasi_id && item.jenis_formasi_nama ? (
-                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 ring-1 ring-rose-600/15">
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600 ring-1 ring-rose-600/15">
                             <CheckCircle2 className="h-3 w-3" /> Wajib bagi pelamar formasi {item.jenis_formasi_nama}
                           </span>
                         ) : (
                           item.mandatory === 1 && (
                             <span
                               className={cx(
-                                'mt-1.5 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 ring-1 ring-rose-600/15',
+                                'mt-1.5 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600 ring-1 ring-rose-600/15',
                                 !item.wajib_label && 'uppercase tracking-wide',
                               )}
                             >

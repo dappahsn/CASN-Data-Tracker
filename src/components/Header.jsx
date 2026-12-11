@@ -1,143 +1,385 @@
-import { AlertTriangle, ExternalLink, Landmark, Layers, Loader2, RefreshCw, Star } from 'lucide-react';
-import { SSCASN_FORMASI_URL } from '../data/references';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  FileSpreadsheet,
+  Menu,
+  RefreshCw,
+  X,
+} from 'lucide-react';
+import { SSCASN_DAFTAR_URL, SSCASN_FORMASI_URL } from '../data/references';
 import { cx, formatNumber } from '../lib/utils';
+import { BrandLogo } from './BrandLogo';
 
-export function Header({ loading, error, watchCount, onRefresh, onOpenWatchlist }) {
+function shortenEventName(name = '') {
+  return name.replace(/^Seleksi\s+/i, '').trim() || name;
+}
+
+export function PortalHeader({
+  events,
+  activeEventId,
+  onSelectEvent,
+  activeTab,
+  onSelectTab,
+  watchCount,
+  compareCount,
+  loading,
+  exportDisabled,
+  onRefresh,
+  onOpenWatchlist,
+  onExport,
+}) {
+  const [eventDropdownOpen, setEventDropdownOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const eventRef = useRef(null);
+  const exportRef = useRef(null);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (!eventRef.current?.contains(e.target)) setEventDropdownOpen(false);
+      if (!exportRef.current?.contains(e.target)) setExportOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const navBtnCls = (active) =>
+    cx(
+      'rounded-lg px-3.5 py-1.5 text-[13px] transition',
+      active ? 'bg-blue-50 font-semibold text-blue-600' : 'font-medium text-slate-600 hover:text-slate-900',
+    );
+
   return (
-    <header className="sticky top-0 z-40 border-b border-navy-950 bg-navy-900 text-white shadow-lg shadow-navy-950/20">
-      <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-navy-950 shadow-inner">
-            <Landmark className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-extrabold tracking-tight sm:text-lg">CASN Data Tracker</h1>
-            <p className="hidden truncate text-xs text-navy-200 sm:block">
-              Daftar Formasi Calon Aparatur Sipil Negara · Data Resmi Portal SSCASN BKN
-            </p>
-          </div>
-        </div>
-
-        <div className="ml-auto flex items-center gap-2">
-          {/* Status Sinkronisasi */}
-          {loading ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-navy-100 ring-1 ring-inset ring-white/20">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span className="hidden sm:inline">Memuat data BKN…</span>
-            </span>
-          ) : error ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-300 ring-1 ring-inset ring-rose-400/30">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Gangguan Server</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              <span className="hidden sm:inline">Data Resmi SSCASN</span>
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loading}
-            title="Sinkronkan ulang dari server SSCASN BKN"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-navy-100 hover:bg-white/10 hover:text-white disabled:opacity-50"
-          >
-            <RefreshCw className={cx('h-4 w-4', loading && 'animate-spin')} />
-            <span className="hidden md:inline">Segarkan</span>
-          </button>
-
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs">
+      {/* Slim Top Info Strip */}
+      <div className="border-b border-blue-100/80 bg-[#f1f6fe] py-1.5 text-[11px] text-slate-600">
+        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 sm:px-6">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+            <span>SSCASN BKN</span>
+            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">RESMI</span>
+          </span>
+          <span className="hidden text-slate-300 sm:inline">|</span>
+          <span className="hidden text-slate-500 sm:inline">Data Tersinkron Portal Rekrutmen</span>
+          <span className="hidden text-slate-300 md:inline">|</span>
           <a
             href={SSCASN_FORMASI_URL}
             target="_blank"
             rel="noopener noreferrer"
-            title="Buka halaman Daftar Formasi resmi SSCASN BKN"
-            className="hidden items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-navy-100 hover:bg-white/10 hover:text-white lg:inline-flex"
+            className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-blue-600"
           >
-            <span>Portal SSCASN</span>
-            <ExternalLink className="h-3.5 w-3.5" />
+            <span>sscasn.bkn.go.id</span>
+            <ExternalLink className="h-3 w-3 text-slate-400" />
           </a>
+          <a
+            href={SSCASN_DAFTAR_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden items-center gap-1 font-medium text-slate-700 hover:text-blue-600 sm:inline-flex"
+          >
+            <span>daftar-sscasn.bkn.go.id</span>
+            <ExternalLink className="h-3 w-3 text-slate-400" />
+          </a>
+        </div>
+      </div>
 
+      {/* Main Sticky Horizontal Navbar */}
+      <div className="border-b border-slate-100">
+        <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Left: Brand Logo */}
           <button
             type="button"
-            onClick={onOpenWatchlist}
-            className="relative inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/15"
-            title="Formasi Tersimpan (Watchlist)"
+            onClick={() => {
+              onSelectTab('formasi');
+              setMobileMenuOpen(false);
+            }}
+            className="group flex shrink-0 items-center text-left transition-opacity hover:opacity-90"
+            aria-label="CASNhub — Kembali ke daftar formasi"
           >
-            <Star className={cx('h-4 w-4', watchCount > 0 && 'fill-amber-400 text-amber-400')} />
-            <span className="hidden sm:inline">Watchlist</span>
-            {watchCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-navy-950">
-                {watchCount}
-              </span>
-            )}
+            <BrandLogo size="md" />
           </button>
+
+          {/* Center Nav */}
+          <nav className="hidden items-center gap-1.5 md:flex">
+            <button
+              type="button"
+              onClick={() => onSelectTab('formasi')}
+              className={navBtnCls(activeTab === 'formasi')}
+            >
+              Formasi
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelectTab('compare')}
+              className={cx(navBtnCls(activeTab === 'compare'), 'inline-flex items-center gap-1.5')}
+            >
+              <span>Bandingkan</span>
+              {compareCount > 0 && (
+                <span className="rounded-full bg-blue-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                  {compareCount}/2
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelectTab('statistik')}
+              className={navBtnCls(activeTab === 'statistik')}
+            >
+              Statistik
+            </button>
+
+            {/* Event Seleksi Dropdown */}
+            <div className="relative" ref={eventRef}>
+              <button
+                type="button"
+                onClick={() => setEventDropdownOpen((o) => !o)}
+                className="inline-flex items-center gap-1 rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-slate-600 transition hover:text-slate-900"
+              >
+                <span>Event Seleksi</span>
+                <ChevronDown className={cx('h-3.5 w-3.5 transition-transform', eventDropdownOpen && 'rotate-180')} />
+              </button>
+
+              {eventDropdownOpen && events.length > 0 && (
+                <div className="absolute left-0 z-40 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg">
+                  <p className="px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Pilih Event Seleksi BKN
+                  </p>
+                  {events.map((ev) => {
+                    const active = ev.event_id === activeEventId;
+                    return (
+                      <button
+                        key={ev.event_id}
+                        type="button"
+                        onClick={() => {
+                          onSelectEvent(ev.event_id);
+                          onSelectTab('formasi');
+                          setEventDropdownOpen(false);
+                        }}
+                        className={cx(
+                          'flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-xs transition',
+                          active ? 'bg-blue-50 font-semibold text-blue-600' : 'text-slate-700 hover:bg-slate-50',
+                        )}
+                      >
+                        <span className="truncate">{ev.nama_event}</span>
+                        {active && <Check className="h-3.5 w-3.5 shrink-0 text-blue-600" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenWatchlist}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-slate-600 transition hover:text-slate-900"
+            >
+              <span>Watchlist</span>
+              {watchCount > 0 && (
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.2 text-[10px] font-semibold text-slate-700">
+                  {watchCount}
+                </span>
+              )}
+            </button>
+          </nav>
+
+          {/* Right: Refresh + Ekspor CSV + Mobile Menu */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading}
+              title="Segarkan data dari server SSCASN"
+              className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40"
+              aria-label="Segarkan data"
+            >
+              <RefreshCw className={cx('h-4 w-4', loading && 'animate-spin')} />
+            </button>
+
+            <div className="relative" ref={exportRef}>
+              <button
+                type="button"
+                disabled={exportDisabled}
+                onClick={() => setExportOpen((o) => !o)}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span>Ekspor CSV</span>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
+              </button>
+
+              {exportOpen && (
+                <div className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onExport(';');
+                      setExportOpen(false);
+                    }}
+                    className="flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left hover:bg-slate-50"
+                  >
+                    <FileSpreadsheet className="mt-0.5 h-4 w-4 text-blue-600" />
+                    <span>
+                      <span className="block text-xs font-semibold text-slate-800">Excel (Indonesia)</span>
+                      <span className="block text-[11px] text-slate-400">Pemisah titik koma ( ; )</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onExport(',');
+                      setExportOpen(false);
+                    }}
+                    className="flex w-full items-start gap-2.5 border-t border-slate-100 px-3.5 py-2.5 text-left hover:bg-slate-50"
+                  >
+                    <FileSpreadsheet className="mt-0.5 h-4 w-4 text-slate-600" />
+                    <span>
+                      <span className="block text-xs font-semibold text-slate-800">CSV Standar</span>
+                      <span className="block text-[11px] text-slate-400">Pemisah koma ( , )</span>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 md:hidden"
+              aria-label="Menu navigasi"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile Nav Dropdown */}
+        {mobileMenuOpen && (
+          <div className="border-t border-slate-100 bg-white px-4 py-3 md:hidden">
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('formasi');
+                  setMobileMenuOpen(false);
+                }}
+                className={cx('w-full text-left', navBtnCls(activeTab === 'formasi'))}
+              >
+                Formasi
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('compare');
+                  setMobileMenuOpen(false);
+                }}
+                className={cx('flex w-full items-center justify-between text-left', navBtnCls(activeTab === 'compare'))}
+              >
+                <span>Bandingkan</span>
+                {compareCount > 0 && (
+                  <span className="rounded-full bg-blue-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                    {compareCount}/2
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('statistik');
+                  setMobileMenuOpen(false);
+                }}
+                className={cx('w-full text-left', navBtnCls(activeTab === 'statistik'))}
+              >
+                Statistik
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenWatchlist();
+                  setMobileMenuOpen(false);
+                }}
+                className="flex w-full items-center justify-between rounded-lg px-3.5 py-1.5 text-left text-[13px] font-medium text-slate-600 hover:text-slate-900"
+              >
+                <span>Watchlist</span>
+                {watchCount > 0 && (
+                  <span className="rounded-full bg-slate-100 px-1.5 py-0.2 text-[10px] font-semibold text-slate-700">
+                    {watchCount}
+                  </span>
+                )}
+              </button>
+
+              {events.length > 0 && (
+                <div className="mt-2 border-t border-slate-100 pt-2">
+                  <p className="px-3.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Event Seleksi
+                  </p>
+                  {events.map((ev) => {
+                    const active = ev.event_id === activeEventId;
+                    return (
+                      <button
+                        key={ev.event_id}
+                        type="button"
+                        onClick={() => {
+                          onSelectEvent(ev.event_id);
+                          onSelectTab('formasi');
+                          setMobileMenuOpen(false);
+                        }}
+                        className={cx(
+                          'flex w-full items-center justify-between rounded-lg px-3.5 py-1.5 text-left text-xs',
+                          active ? 'bg-blue-50 font-semibold text-blue-600' : 'text-slate-600',
+                        )}
+                      >
+                        <span className="truncate">{shortenEventName(ev.nama_event)}</span>
+                        {active && <Check className="h-3.5 w-3.5 text-blue-600" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );
 }
 
-/**
- * Tab pemilih Event Seleksi resmi SSCASN BKN (sama seperti tab di https://sscasn.bkn.go.id/daftar-formasi/)
- */
-export function EventTabsBar({ events, activeEventId, onSelectEvent, datasetSize, loading, fetchedAt }) {
-  if (!events.length && loading) {
-    return (
-      <div className="card flex animate-pulse items-center gap-2 p-3">
-        <div className="h-8 w-52 rounded-lg bg-slate-200" />
-        <div className="h-8 w-56 rounded-lg bg-slate-100" />
-        <div className="h-8 w-52 rounded-lg bg-slate-100" />
-      </div>
-    );
-  }
-  if (!events.length) return null;
-
-  const timeLabel = fetchedAt
-    ? new Date(fetchedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-    : '';
-
+export function PageTitleBanner({
+  title,
+  totalFound,
+  totalKursi,
+  eventName,
+  loading,
+  error,
+}) {
   return (
-    <div className="card flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
-        <span className="hidden shrink-0 items-center gap-1.5 pl-1 text-xs font-bold uppercase tracking-wide text-slate-400 sm:inline-flex">
-          <Layers className="h-3.5 w-3.5" /> Event:
-        </span>
-        {events.map((ev) => {
-          const active = ev.event_id === activeEventId;
-          return (
-            <button
-              key={ev.event_id}
-              type="button"
-              onClick={() => onSelectEvent(ev.event_id)}
-              disabled={loading && active}
-              className={cx(
-                'shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm',
-                active
-                  ? 'bg-navy-800 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900',
-              )}
-            >
-              {ev.nama_event}
-            </button>
-          );
-        })}
-      </div>
+    <div className="border-b border-slate-200/80 bg-white">
+      <div className="mx-auto max-w-[1160px] px-4 py-7 sm:px-6">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">{title}</h1>
 
-      <p className="shrink-0 px-1 text-xs text-slate-500">
-        {loading ? (
-          'Mengambil daftar formasi resmi…'
-        ) : (
-          <>
-            Total event ini: <strong className="text-slate-800">{formatNumber(datasetSize)}</strong> formasi
-            {timeLabel ? ` · disinkronkan ${timeLabel}` : ''}
-          </>
-        )}
-      </p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+          {loading ? (
+            <span>Memuat daftar formasi resmi SSCASN BKN…</span>
+          ) : error ? (
+            <span className="text-rose-600">{error}</span>
+          ) : (
+            <>
+              <span>
+                Ditemukan <strong className="font-bold text-slate-700">{formatNumber(totalFound)}</strong> formasi aktif
+              </span>
+              {eventName && (
+                <span>
+                  · {eventName} ({formatNumber(totalKursi)} kuota kursi)
+                </span>
+              )}
+            </>
+          )}
+        </p>
+      </div>
     </div>
   );
 }

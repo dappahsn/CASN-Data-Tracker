@@ -1,24 +1,7 @@
-import {
-  Accessibility,
-  ArrowDownUp,
-  Award,
-  Building2,
-  CheckCircle2,
-  Filter,
-  GraduationCap,
-  MapPin,
-  Mountain,
-  RotateCcw,
-  Search,
-  ShieldAlert,
-  Sparkles,
-  Star,
-  Users,
-  Wallet,
-} from 'lucide-react';
-import { MAX_PRODI_OPTIONS, PENGADAAN_OPTIONS, SORT_OPTIONS, TINGKAT_OPTIONS } from '../data/references';
-import { cx, formatRupiah } from '../lib/utils';
-import { Autocomplete, Toggle } from './ui';
+import { useMemo, useState } from 'react';
+import { Check, Filter, Search, X } from 'lucide-react';
+import { MAX_PRODI_OPTIONS, PENGADAAN_OPTIONS } from '../data/references';
+import { cx, formatNumber } from '../lib/utils';
 
 export const DEFAULT_FILTERS = {
   keyword: '',
@@ -35,7 +18,7 @@ export const DEFAULT_FILTERS = {
   cumlaude: false,
   papua: false,
   watchlistOnly: false,
-  sort: 'kebutuhan',
+  sort: 'saingan_asc',
 };
 
 export function countActiveFilters(f) {
@@ -52,21 +35,90 @@ export function countActiveFilters(f) {
   return n;
 }
 
-const GAJI_MAX_SLIDER = 20_000_000;
+const JENJANG_RADIO_OPTIONS = [
+  { value: 'Semua', label: 'Semua Jenjang' },
+  { value: 'SLTA', label: 'SLTA / Sederajat' },
+  { value: 'D3', label: 'Diploma III' },
+  { value: 'S1', label: 'Diploma IV / S-1' },
+  { value: 'PROFESI', label: 'Profesi' },
+  { value: 'S2', label: 'S-2' },
+  { value: 'S3', label: 'S-3' },
+];
 
-function Section({ label, icon: Icon, children, htmlFor }) {
+const GAJI_PRESETS = [
+  { value: 0, label: 'Semua' },
+  { value: 5_000_000, label: '≥ Rp 5 Juta' },
+  { value: 8_000_000, label: '≥ Rp 8 Juta' },
+  { value: 10_000_000, label: '≥ Rp 10 Juta' },
+  { value: 12_000_000, label: '≥ Rp 12 Juta' },
+];
+
+function RadioItem({ checked, onClick, label, count }) {
   return (
-    <div>
-      <label htmlFor={htmlFor} className="label flex items-center gap-1.5">
-        {Icon && <Icon className="h-3.5 w-3.5" />}
-        {label}
-      </label>
-      {children}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex w-full items-center justify-between gap-2 text-left"
+    >
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span
+          className={cx(
+            'flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition',
+            checked ? 'border-blue-600' : 'border-slate-300 group-hover:border-blue-400',
+          )}
+        >
+          {checked && <span className="h-2 w-2 rounded-full bg-blue-600" />}
+        </span>
+        <span
+          className={cx(
+            'truncate text-[13px]',
+            checked ? 'font-semibold text-slate-900' : 'text-slate-700 group-hover:text-slate-900',
+          )}
+          title={label}
+        >
+          {label}
+        </span>
+      </span>
+      {count !== undefined && (
+        <span className="shrink-0 text-[11px] tabular-nums text-slate-400">{formatNumber(count)}</span>
+      )}
+    </button>
   );
 }
 
-export default function FilterPanel({
+function CheckboxItem({ checked, onClick, label, count }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex w-full items-center justify-between gap-2 text-left"
+    >
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span
+          className={cx(
+            'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
+            checked ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white group-hover:border-blue-400',
+          )}
+        >
+          {checked && <Check className="h-3 w-3 stroke-[3]" />}
+        </span>
+        <span
+          className={cx(
+            'truncate text-[13px]',
+            checked ? 'font-semibold text-slate-900' : 'text-slate-700 group-hover:text-slate-900',
+          )}
+        >
+          {label}
+        </span>
+      </span>
+      {count !== undefined && (
+        <span className="shrink-0 text-[11px] tabular-nums text-slate-400">{formatNumber(count)}</span>
+      )}
+    </button>
+  );
+}
+
+export default function FilterSidebarCard({
   filters,
   setFilter,
   onReset,
@@ -77,259 +129,265 @@ export default function FilterPanel({
   quickCounts,
   watchCount,
 }) {
+  const [prodiQuery, setProdiQuery] = useState('');
+  const [instansiQuery, setInstansiQuery] = useState('');
+
   const active = countActiveFilters(filters);
 
+  const visibleProdi = useMemo(() => {
+    const q = prodiQuery.trim().toLowerCase();
+    const list = q ? prodiOptions.filter((p) => p.toLowerCase().includes(q)) : prodiOptions;
+    const sliced = list.slice(0, 15);
+    if (filters.prodi && !sliced.includes(filters.prodi) && prodiOptions.includes(filters.prodi)) {
+      return [filters.prodi, ...sliced.slice(0, 14)];
+    }
+    return sliced;
+  }, [prodiOptions, prodiQuery, filters.prodi]);
+
+  const visibleInstansi = useMemo(() => {
+    const q = instansiQuery.trim().toLowerCase();
+    const list = q ? instansiOptions.filter((i) => i.toLowerCase().includes(q)) : instansiOptions;
+    const sliced = list.slice(0, 15);
+    if (filters.instansi && !sliced.includes(filters.instansi) && instansiOptions.includes(filters.instansi)) {
+      return [filters.instansi, ...sliced.slice(0, 14)];
+    }
+    return sliced;
+  }, [instansiOptions, instansiQuery, filters.instansi]);
+
+  const activeSainganValue = filters.eksklusifProdi ? 1 : filters.maxProdi;
+
   return (
-    <div className="card overflow-visible">
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-navy-700" />
-          <h2 className="text-sm font-bold text-slate-900">Filter Pencarian</h2>
-          {active > 0 && (
-            <span className="rounded-full bg-navy-700 px-2 py-0.5 text-[10px] font-bold text-white">
-              {active} aktif
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={onReset}
-          disabled={active === 0}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
-        >
-          <RotateCcw className="h-3.5 w-3.5" /> Reset
-        </button>
+    <div className="rounded-xl border border-slate-200 bg-white p-5">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+        <span className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+          <Filter className="h-3.5 w-3.5" />
+          <span>Filter Formasi</span>
+        </span>
+        {active > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setProdiQuery('');
+              setInstansiQuery('');
+              onReset();
+            }}
+            className="text-xs font-semibold text-blue-600 hover:underline"
+          >
+            Reset
+          </button>
+        )}
       </div>
 
-      <div className="space-y-5 p-4">
-        <Section label="Kata Kunci Jabatan / Kode" icon={Search} htmlFor="f-keyword">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              id="f-keyword"
-              className="input pl-9"
-              placeholder="mis. Pranata Komputer, Sandiman, Guru"
-              value={filters.keyword}
-              onChange={(e) => setFilter('keyword', e.target.value)}
-            />
-          </div>
-        </Section>
-
-        <Section label="Jenis Pengadaan" icon={Sparkles}>
-          <div className="flex flex-wrap gap-1.5">
+      {/* Filter Groups */}
+      <div className="mt-4 space-y-5 divide-y divide-slate-100 [&>div:not(:first-child)]:pt-5">
+        {/* 1. Jenis Pengadaan */}
+        <div>
+          <h3 className="mb-3 text-xs font-semibold text-slate-800">Jenis Pengadaan</h3>
+          <div className="space-y-2.5">
             {PENGADAAN_OPTIONS.map((p) => (
-              <button
+              <RadioItem
                 key={p}
-                type="button"
+                checked={filters.pengadaan === p}
                 onClick={() => setFilter('pengadaan', p)}
-                className={cx(
-                  'rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition',
-                  filters.pengadaan === p
-                    ? 'border-navy-700 bg-navy-700 text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50',
-                )}
-              >
-                {p === 'PPPK Tenaga Kesehatan' ? 'PPPK Nakes' : p}
-              </button>
+                label={p}
+              />
             ))}
           </div>
-        </Section>
+        </div>
 
-        <Section label="Tingkat Pendidikan" icon={GraduationCap} htmlFor="f-tingkat">
-          <select
-            id="f-tingkat"
-            className="input"
-            value={filters.tingkat}
-            onChange={(e) => setFilter('tingkat', e.target.value)}
-          >
-            {TINGKAT_OPTIONS.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
+        {/* 2. Jenjang */}
+        <div>
+          <h3 className="mb-3 text-xs font-semibold text-slate-800">Jenjang</h3>
+          <div className="space-y-2.5">
+            {JENJANG_RADIO_OPTIONS.map((opt) => (
+              <RadioItem
+                key={opt.value}
+                checked={filters.tingkat === opt.value}
+                onClick={() => setFilter('tingkat', opt.value)}
+                label={opt.label}
+              />
             ))}
-          </select>
-        </Section>
+          </div>
+        </div>
 
-        <Section label="Program Studi / Jurusan" icon={GraduationCap} htmlFor="f-prodi">
-          <Autocomplete
-            id="f-prodi"
-            value={filters.prodi}
-            onChange={(v) => setFilter('prodi', v)}
-            options={prodiOptions}
-            counts={prodiCounts}
-            placeholder="mis. S-1 TEKNIK KOMPUTER"
-          />
-        </Section>
-
-        <Section label="Batas Saingan Program Studi" icon={Users} htmlFor="f-max-prodi">
-          <select
-            id="f-max-prodi"
-            className="input"
-            value={filters.maxProdi}
-            onChange={(e) => setFilter('maxProdi', Number(e.target.value))}
-          >
+        {/* 3. Saingan Program Studi */}
+        <div>
+          <h3 className="mb-3 text-xs font-semibold text-slate-800">Saingan Program Studi</h3>
+          <div className="space-y-2.5">
             {MAX_PRODI_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
+              <RadioItem
+                key={opt.value}
+                checked={activeSainganValue === opt.value}
+                onClick={() => {
+                  setFilter('maxProdi', opt.value);
+                  setFilter('eksklusifProdi', opt.value === 1);
+                }}
+                label={opt.label}
+              />
             ))}
-          </select>
-        </Section>
-
-        <Section label="Instansi" icon={Building2} htmlFor="f-instansi">
-          <Autocomplete
-            id="f-instansi"
-            value={filters.instansi}
-            onChange={(v) => setFilter('instansi', v)}
-            options={instansiOptions}
-            counts={instansiCounts}
-            placeholder="Kementerian / Lembaga"
-          />
-        </Section>
-
-        <Section label="Lokasi Penempatan / Unit Kerja" icon={MapPin} htmlFor="f-lokasi">
-          <div className="relative">
-            <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              id="f-lokasi"
-              className="input pl-9"
-              placeholder="Provinsi, kab/kota, atau direktorat/unit"
-              value={filters.lokasi}
-              onChange={(e) => setFilter('lokasi', e.target.value)}
-            />
           </div>
-        </Section>
+        </div>
 
-        <Section label="Estimasi Gaji Minimum" icon={Wallet} htmlFor="f-gaji">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <div className="mb-2 flex items-baseline justify-between">
-              <span className="text-sm font-bold text-navy-800">
-                {filters.gajiMin > 0 ? `≥ ${formatRupiah(filters.gajiMin)}` : 'Semua rentang'}
-              </span>
-              {filters.gajiMin > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setFilter('gajiMin', 0)}
-                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-700"
-                >
-                  hapus
-                </button>
-              )}
-            </div>
-            <input
-              id="f-gaji"
-              type="range"
-              min={0}
-              max={GAJI_MAX_SLIDER}
-              step={500_000}
-              value={Math.min(filters.gajiMin, GAJI_MAX_SLIDER)}
-              onChange={(e) => setFilter('gajiMin', Number(e.target.value))}
-              className="w-full"
-            />
-            <div className="mt-1 flex justify-between text-[10px] font-medium text-slate-400">
-              <span>Rp0</span>
-              <span>Rp5 jt</span>
-              <span>Rp10 jt</span>
-              <span>Rp15 jt</span>
-              <span>Rp20 jt</span>
-            </div>
-            <input
-              type="number"
-              min={0}
-              step={250000}
-              className="input mt-2 py-1.5 text-xs"
-              value={filters.gajiMin || ''}
-              placeholder="Atau ketik nominal, mis. 7000000"
-              onChange={(e) => setFilter('gajiMin', Math.max(0, Number(e.target.value) || 0))}
-            />
-          </div>
-        </Section>
-
-        <Section label="Filter Cepat & Jenis Formasi" icon={Sparkles}>
-          <div className="flex flex-wrap gap-1.5">
-            <Toggle
-              checked={filters.eksklusifProdi}
-              onChange={(v) => setFilter('eksklusifProdi', v)}
-              label="0 Saingan Prodi"
-              icon={ShieldAlert}
-              tone="emerald"
-              count={quickCounts.eksklusifProdi}
-            />
-            <Toggle
-              checked={filters.watchlistOnly}
-              onChange={(v) => setFilter('watchlistOnly', v)}
-              label="Watchlist"
-              icon={Star}
-              tone="amber"
-              count={watchCount}
-            />
-            <Toggle
+        {/* 4. Kategori Formasi */}
+        <div>
+          <h3 className="mb-3 text-xs font-semibold text-slate-800">Kategori Formasi</h3>
+          <div className="space-y-2.5">
+            <CheckboxItem
               checked={filters.umum}
-              onChange={(v) => setFilter('umum', v)}
+              onClick={() => setFilter('umum', !filters.umum)}
               label="Umum"
-              icon={CheckCircle2}
-              tone="navy"
               count={quickCounts.umum}
             />
-            <Toggle
+            <CheckboxItem
               checked={filters.disabilitas}
-              onChange={(v) => setFilter('disabilitas', v)}
-              label="Disabilitas"
-              icon={Accessibility}
-              tone="indigo"
+              onClick={() => setFilter('disabilitas', !filters.disabilitas)}
+              label="Ramah Disabilitas"
               count={quickCounts.disabilitas}
             />
-            <Toggle
+            <CheckboxItem
               checked={filters.cumlaude}
-              onChange={(v) => setFilter('cumlaude', v)}
+              onClick={() => setFilter('cumlaude', !filters.cumlaude)}
               label="Lulusan Terbaik"
-              icon={Award}
-              tone="amber"
               count={quickCounts.cumlaude}
             />
-            <Toggle
+            <CheckboxItem
               checked={filters.papua}
-              onChange={(v) => setFilter('papua', v)}
+              onClick={() => setFilter('papua', !filters.papua)}
               label="Putra/Putri Papua"
-              icon={Mountain}
-              tone="emerald"
               count={quickCounts.papua}
             />
+            <CheckboxItem
+              checked={filters.watchlistOnly}
+              onClick={() => setFilter('watchlistOnly', !filters.watchlistOnly)}
+              label="Watchlist Tersimpan"
+              count={watchCount}
+            />
           </div>
-        </Section>
+        </div>
 
-        <Section label="Urutkan Berdasarkan" icon={ArrowDownUp}>
-          <div className="grid grid-cols-1 gap-1.5">
-            {SORT_OPTIONS.map((s) => (
-              <label
-                key={s.value}
-                className={cx(
-                  'flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 transition',
-                  filters.sort === s.value ? 'border-navy-600 bg-navy-50' : 'border-slate-200 hover:bg-slate-50',
-                )}
+        {/* 5. Program Studi */}
+        <div>
+          <h3 className="mb-2.5 text-xs font-semibold text-slate-800">Program Studi</h3>
+          <div className="relative">
+            <input
+              type="text"
+              value={prodiQuery}
+              onChange={(e) => setProdiQuery(e.target.value)}
+              placeholder="Cari program studi..."
+              className="w-full rounded-lg border border-slate-200 py-2 pl-3 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+            />
+            {prodiQuery ? (
+              <button
+                type="button"
+                onClick={() => setProdiQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                aria-label="Hapus pencarian prodi"
               >
-                <input
-                  type="radio"
-                  name="sort"
-                  className="accent-navy-700"
-                  checked={filters.sort === s.value}
-                  onChange={() => setFilter('sort', s.value)}
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            )}
+          </div>
+          <div className="scrollbar-thin mt-3 max-h-44 space-y-2.5 overflow-y-auto pr-1">
+            {visibleProdi.length === 0 ? (
+              <p className="text-xs text-slate-400">Tidak ada prodi cocok</p>
+            ) : (
+              visibleProdi.map((p) => (
+                <RadioItem
+                  key={p}
+                  checked={filters.prodi === p}
+                  onClick={() => setFilter('prodi', filters.prodi === p ? '' : p)}
+                  label={p}
+                  count={prodiCounts?.[p]}
                 />
-                <span className="min-w-0">
-                  <span
-                    className={cx(
-                      'block text-sm font-semibold',
-                      filters.sort === s.value ? 'text-navy-800' : 'text-slate-700',
-                    )}
-                  >
-                    {s.label}
-                  </span>
-                  <span className="block text-[11px] text-slate-400">{s.hint}</span>
-                </span>
-              </label>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* 6. Instansi */}
+        <div>
+          <h3 className="mb-2.5 text-xs font-semibold text-slate-800">Instansi</h3>
+          <div className="relative">
+            <input
+              type="text"
+              value={instansiQuery}
+              onChange={(e) => setInstansiQuery(e.target.value)}
+              placeholder="Cari nama instansi..."
+              className="w-full rounded-lg border border-slate-200 py-2 pl-3 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+            />
+            {instansiQuery ? (
+              <button
+                type="button"
+                onClick={() => setInstansiQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                aria-label="Hapus pencarian instansi"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            )}
+          </div>
+          <div className="scrollbar-thin mt-3 max-h-44 space-y-2.5 overflow-y-auto pr-1">
+            {visibleInstansi.length === 0 ? (
+              <p className="text-xs text-slate-400">Tidak ada instansi cocok</p>
+            ) : (
+              visibleInstansi.map((inst) => (
+                <RadioItem
+                  key={inst}
+                  checked={filters.instansi === inst}
+                  onClick={() => setFilter('instansi', filters.instansi === inst ? '' : inst)}
+                  label={inst}
+                  count={instansiCounts?.[inst]}
+                />
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* 7. Lokasi Penempatan */}
+        <div>
+          <h3 className="mb-2.5 text-xs font-semibold text-slate-800">Lokasi</h3>
+          <div className="relative">
+            <input
+              type="text"
+              value={filters.lokasi}
+              onChange={(e) => setFilter('lokasi', e.target.value)}
+              placeholder="Cari lokasi / unit kerja..."
+              className="w-full rounded-lg border border-slate-200 py-2 pl-3 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+            />
+            {filters.lokasi ? (
+              <button
+                type="button"
+                onClick={() => setFilter('lokasi', '')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                aria-label="Hapus pencarian lokasi"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            )}
+          </div>
+        </div>
+
+        {/* 8. Gaji Minimum */}
+        <div>
+          <h3 className="mb-3 text-xs font-semibold text-slate-800">Estimasi Gaji Minimum</h3>
+          <div className="space-y-2.5">
+            {GAJI_PRESETS.map((g) => (
+              <RadioItem
+                key={g.value}
+                checked={filters.gajiMin === g.value}
+                onClick={() => setFilter('gajiMin', g.value)}
+                label={g.label}
+              />
             ))}
           </div>
-        </Section>
+        </div>
       </div>
     </div>
   );

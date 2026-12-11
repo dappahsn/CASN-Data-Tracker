@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <defs>
+    <linearGradient id="casnhub-arc" x1="5" y1="5" x2="30" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="52%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#1e3a8a" />
+    </linearGradient>
+    <linearGradient id="casnhub-node" x1="29" y1="16" x2="37" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0ea5e9" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M 26.61 8.84 A 13.8 13.8 0 1 0 26.61 31.16"
+    fill="none"
+    stroke="url(#casnhub-arc)"
+    stroke-width="6"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 15.4 14.8 L 21 20 L 15.4 25.2 M 21 20 L 33.2 20"
+    fill="none"
+    stroke="#172554"
+    stroke-width="2.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="15.4" cy="14.8" r="2.4" fill="#172554" />
+  <circle cx="15.4" cy="25.2" r="2.4" fill="#172554" />
+  <circle cx="21" cy="20" r="2.85" fill="#1e3a8a" />
+  <circle cx="33.2" cy="20" r="4.3" fill="url(#casnhub-node)" />
+  <circle cx="33.2" cy="20" r="1.65" fill="#ffffff" />
+</svg>

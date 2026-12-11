@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Building2, X } from 'lucide-react';
-import {
-  JENIS_FORMASI_META,
-  PENGADAAN_STYLE,
-  classifyJenisFormasi,
-  cx,
-  formatNumber,
-  getProdiCompetition,
-} from '../lib/utils';
+import { classifyJenisFormasi, cx, formatNumber, getProdiCompetition } from '../lib/utils';
 
 /* ------------------------------------------------------------------ */
 /* Modal & Drawer                                                      */
@@ -35,83 +28,76 @@ const SIZES = {
   full: 'sm:max-w-6xl',
 };
 
-export function Modal({ open, onClose, title, subtitle, icon: Icon, logoUrl, size = 'lg', children, footer, headerExtra }) {
+export function Modal({ open, onClose, title, subtitle, logoUrl, size = 'lg', children, footer, headerExtra }) {
   useEscAndLock(open, onClose);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 animate-fade-in bg-navy-950/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 animate-fade-in bg-slate-900/35 backdrop-blur-[2px]" onClick={onClose} />
       <div
         className={cx(
-          'relative flex max-h-[94vh] w-full animate-slide-up flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl',
+          'relative flex max-h-[92vh] w-full animate-slide-up flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl sm:rounded-2xl',
           SIZES[size],
         )}
       >
-        <div className="flex items-start gap-3 border-b border-slate-200 px-5 py-4">
-          {logoUrl ? (
-            <InstansiLogo src={logoUrl} alt={subtitle || title} className="h-12 w-12 rounded-xl" />
-          ) : (
-            Icon && (
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-navy-700">
-                <Icon className="h-5 w-5" />
-              </div>
-            )
-          )}
+        <div className="flex items-start gap-3.5 border-b border-slate-100 px-6 py-4">
+          {logoUrl && <InstansiLogo src={logoUrl} alt={subtitle || title} className="h-11 w-11 rounded-full" />}
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold leading-snug text-slate-900 sm:text-lg">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-sm font-medium text-slate-500">{subtitle}</p>}
+            <h2 className="text-base font-semibold leading-snug text-slate-900">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
           </div>
           {headerExtra}
           <button
+            type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
             aria-label="Tutup"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
         <div className="scrollbar-thin flex-1 overflow-y-auto">{children}</div>
-        {footer && <div className="border-t border-slate-200 bg-slate-50 px-5 py-3">{footer}</div>}
+        {footer && <div className="border-t border-slate-100 bg-[#fafafa] px-6 py-3.5">{footer}</div>}
       </div>
     </div>
   );
 }
 
-export function Drawer({ open, onClose, title, subtitle, icon: Icon, children, footer }) {
+export function Drawer({ open, onClose, title, subtitle, children, footer }) {
   useEscAndLock(open, onClose);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 animate-fade-in bg-navy-950/50 backdrop-blur-sm" onClick={onClose} />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-md animate-slide-left flex-col bg-white shadow-2xl">
-        <div className="flex items-start gap-3 border-b border-slate-200 px-5 py-4">
-          {Icon && (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Icon className="h-5 w-5" />
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-            {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+      <div className="absolute inset-0 animate-fade-in bg-slate-900/30 backdrop-blur-[2px]" onClick={onClose} />
+      <aside className="absolute right-0 top-0 flex h-full w-full max-w-md animate-slide-left flex-col border-l border-slate-200 bg-white shadow-xl">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Tutup">
-            <X className="h-5 w-5" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Tutup"
+          >
+            <X className="h-4 w-4" />
           </button>
         </div>
         <div className="scrollbar-thin flex-1 overflow-y-auto">{children}</div>
-        {footer && <div className="border-t border-slate-200 bg-slate-50 px-5 py-3">{footer}</div>}
+        {footer && <div className="border-t border-slate-100 bg-[#fafafa] px-6 py-3.5">{footer}</div>}
       </aside>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Logo & Badges                                                       */
+/* Logo & Minimal Tags (restrained monochrome + single accent)         */
 /* ------------------------------------------------------------------ */
 
 const ALLOWED_LOGO_PREFIX = 'https://sscasn.bkn.go.id/assets/logo/';
 
-export function InstansiLogo({ src, alt = '', className = 'h-10 w-10 rounded-lg' }) {
+export function InstansiLogo({ src, alt = '', className = 'h-10 w-10 rounded-full' }) {
   const [failed, setFailed] = useState(false);
   const isAllowedSrc = typeof src === 'string' && src.startsWith(ALLOWED_LOGO_PREFIX);
 
@@ -122,12 +108,12 @@ export function InstansiLogo({ src, alt = '', className = 'h-10 w-10 rounded-lg'
   return (
     <div
       className={cx(
-        'flex shrink-0 items-center justify-center overflow-hidden border border-slate-200 bg-white p-1',
+        'flex shrink-0 items-center justify-center overflow-hidden border border-slate-200/90 bg-slate-50 p-1.5',
         className,
       )}
     >
       {!isAllowedSrc || failed ? (
-        <Building2 className="h-5 w-5 text-slate-400" />
+        <Building2 className="h-4 w-4 text-slate-400" />
       ) : (
         <img
           src={src}
@@ -143,66 +129,145 @@ export function InstansiLogo({ src, alt = '', className = 'h-10 w-10 rounded-lg'
   );
 }
 
-export function Pill({ className, children, title }) {
+export function TagPill({ children, tone = 'neutral', dot = false, className }) {
+  const tones = {
+    neutral: 'border-slate-200 bg-white text-slate-600',
+    subtle: 'border-slate-200/70 bg-slate-100/80 text-slate-600',
+    blue: 'border-blue-200 bg-blue-50/70 text-blue-700',
+    green: 'border-emerald-200 bg-emerald-50/70 text-emerald-700',
+    amber: 'border-amber-200 bg-amber-50/70 text-amber-700',
+    rose: 'border-rose-200 bg-rose-50/70 text-rose-700',
+  };
+  const dots = {
+    neutral: 'bg-slate-400',
+    subtle: 'bg-slate-400',
+    blue: 'bg-blue-600',
+    green: 'bg-emerald-600',
+    amber: 'bg-amber-500',
+    rose: 'bg-rose-500',
+  };
   return (
     <span
-      title={title}
       className={cx(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium',
+        tones[tone] || tones.neutral,
         className,
       )}
     >
+      {dot && <span className={cx('h-1.5 w-1.5 rounded-full', dots[tone] || dots.neutral)} />}
       {children}
     </span>
   );
 }
 
 export function PengadaanBadge({ value }) {
-  return <Pill className={PENGADAAN_STYLE[value] || PENGADAAN_STYLE.CPNS}>{value}</Pill>;
+  return <TagPill tone="subtle">{value}</TagPill>;
 }
 
 export function JenisFormasiBadge({ value, showUmum = false }) {
   if (!value) return null;
   const tag = classifyJenisFormasi(value);
   if (tag === 'UMUM' && !showUmum) return null;
-  const meta = JENIS_FORMASI_META[tag] || JENIS_FORMASI_META.UMUM;
-  return <Pill className={meta.badge}>{tag === 'LAINNYA' ? value : meta.label}</Pill>;
+  const labelMap = {
+    UMUM: 'Umum',
+    DISABILITAS: 'Disabilitas',
+    CUMLAUDE: 'Lulusan Terbaik',
+    PAPUA: 'Putra/Putri Papua',
+  };
+  return (
+    <TagPill tone={tag === 'UMUM' ? 'neutral' : 'blue'}>
+      {labelMap[tag] || value}
+    </TagPill>
+  );
 }
 
-export function ProdiCompetitionBadge({ formation, size = 'sm', showLabel = true }) {
+export function ProdiCompetitionBadge({ formation }) {
   const c = getProdiCompetition(formation);
+  const tone =
+    c.key === 'exclusive'
+      ? 'green'
+      : c.key === 'low'
+        ? 'blue'
+        : c.key === 'medium'
+          ? 'amber'
+          : c.key === 'high'
+            ? 'rose'
+            : 'neutral';
   return (
-    <span
-      title={`${c.label} — ${c.displaySub}`}
-      className={cx(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold ring-1 ring-inset',
-        c.badge,
-        size === 'lg' ? 'px-3 py-1 text-xs sm:text-sm' : 'px-2.5 py-0.5 text-[11px]',
-      )}
+    <TagPill tone={tone} dot>
+      {c.displayMain}
+    </TagPill>
+  );
+}
+
+/** Teks status bawah kartu bergaya editorial bersih (seperti referensi Cadre) */
+export function ProdiCompetitionCaption({ formation }) {
+  const c = getProdiCompetition(formation);
+  if (c.key === 'exclusive') {
+    return (
+      <span className="text-xs text-slate-600">
+        0 prodi saingan · <span className="font-medium text-blue-600">Khusus 1 Prodi</span>
+      </span>
+    );
+  }
+  if (c.key === 'low') {
+    return (
+      <span className="text-xs text-slate-600">
+        {c.displayMain} · <span className="font-medium text-blue-600">Minim saingan</span>
+      </span>
+    );
+  }
+  if (c.key === 'medium') {
+    return (
+      <span className="text-xs text-slate-500">
+        {c.displayMain} · <span className="font-medium text-slate-700">{c.displaySub}</span>
+      </span>
+    );
+  }
+  if (c.key === 'high') {
+    return (
+      <span className="text-xs font-medium text-rose-600/90">
+        {c.displayMain} · Lintas jurusan
+      </span>
+    );
+  }
+  return <span className="text-xs text-slate-400">{c.displaySub}</span>;
+}
+
+/* ------------------------------------------------------------------ */
+/* Switch Pill (seperti `[ (o) Recently Hired ]` pada referensi)       */
+/* ------------------------------------------------------------------ */
+
+export function SwitchPill({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="inline-flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300"
     >
-      <span className={cx('h-1.5 w-1.5 shrink-0 rounded-full', c.dot)} />
-      <span className="tabular-nums">{c.displayMain}</span>
-      {showLabel && c.key !== 'unknown' && <span className="font-medium opacity-80">· {c.short}</span>}
-    </span>
+      <span
+        className={cx(
+          'relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors',
+          checked ? 'bg-zinc-900' : 'bg-slate-300',
+        )}
+      >
+        <span
+          className={cx(
+            'inline-block h-3 w-3 rounded-full bg-white transition-transform',
+            checked ? 'translate-x-3.5' : 'translate-x-0.5',
+          )}
+        />
+      </span>
+      <span>{label}</span>
+    </button>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Autocomplete (dioptimalkan untuk ribuan program studi BKN)          */
+/* Autocomplete                                                        */
 /* ------------------------------------------------------------------ */
-
-function Highlight({ text, query }) {
-  if (!query) return text;
-  const i = text.toLowerCase().indexOf(query.toLowerCase());
-  if (i < 0) return text;
-  return (
-    <>
-      {text.slice(0, i)}
-      <mark className="rounded bg-amber-100 px-0.5 text-slate-900">{text.slice(i, i + query.length)}</mark>
-      {text.slice(i + query.length)}
-    </>
-  );
-}
 
 export function Autocomplete({
   value,
@@ -212,7 +277,7 @@ export function Autocomplete({
   placeholder,
   icon: Icon,
   id,
-  emptyText = 'Tidak ditemukan di daftar ini',
+  emptyText = 'Tidak ditemukan',
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -283,9 +348,9 @@ export function Autocomplete({
         </button>
       )}
       {open && (
-        <ul className="scrollbar-thin absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+        <ul className="scrollbar-thin absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
           {filtered.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-slate-400">{emptyText}</li>
+            <li className="px-3 py-2 text-xs text-slate-400">{emptyText}</li>
           ) : (
             filtered.map((opt, i) => {
               const cnt = counts?.[opt];
@@ -297,15 +362,13 @@ export function Autocomplete({
                     onClick={() => select(opt)}
                     onMouseEnter={() => setActive(i)}
                     className={cx(
-                      'flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs sm:text-sm',
-                      i === active ? 'bg-navy-50 text-navy-800' : 'text-slate-700',
+                      'flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs',
+                      i === active ? 'bg-slate-100 text-slate-900' : 'text-slate-700',
                     )}
                   >
-                    <span className="truncate">
-                      <Highlight text={opt} query={value.trim()} />
-                    </span>
+                    <span className="truncate">{opt}</span>
                     {cnt !== undefined && (
-                      <span className="shrink-0 rounded-full bg-navy-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-navy-700">
+                      <span className="shrink-0 text-[11px] font-medium tabular-nums text-slate-400">
                         {formatNumber(cnt)}
                       </span>
                     )}
@@ -321,70 +384,24 @@ export function Autocomplete({
 }
 
 /* ------------------------------------------------------------------ */
-/* Toast & Toggle                                                      */
+/* Minimal Toast                                                       */
 /* ------------------------------------------------------------------ */
 
 export function Toast({ toast, onClose }) {
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(onClose, toast.duration || 3200);
+    const t = setTimeout(onClose, toast.duration || 2800);
     return () => clearTimeout(t);
   }, [toast, onClose]);
   if (!toast) return null;
-  const tone =
-    toast.tone === 'error'
-      ? 'bg-rose-600'
-      : toast.tone === 'success'
-        ? 'bg-emerald-600'
-        : toast.tone === 'warning'
-          ? 'bg-amber-500'
-          : 'bg-navy-800';
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-[60] flex justify-center px-4">
-      <div
-        className={cx(
-          'pointer-events-auto flex max-w-md animate-slide-up items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-white shadow-xl',
-          tone,
-        )}
-      >
+      <div className="pointer-events-auto flex max-w-md animate-slide-up items-center gap-3 rounded-xl border border-slate-200 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
         <span>{toast.message}</span>
-        <button onClick={onClose} className="opacity-70 hover:opacity-100" aria-label="Tutup notifikasi">
-          <X className="h-4 w-4" />
+        <button type="button" onClick={onClose} className="text-slate-400 hover:text-white" aria-label="Tutup">
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>
-  );
-}
-
-export function Toggle({ checked, onChange, label, icon: Icon, tone = 'navy', count }) {
-  const tones = {
-    navy: 'border-navy-600 bg-navy-700 text-white',
-    emerald: 'border-emerald-600 bg-emerald-600 text-white',
-    amber: 'border-amber-500 bg-amber-500 text-white',
-    indigo: 'border-indigo-600 bg-indigo-600 text-white',
-  };
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      aria-pressed={checked}
-      className={cx(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition',
-        checked ? tones[tone] : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-50',
-      )}
-    >
-      {Icon && <Icon className="h-3.5 w-3.5" />}
-      {label}
-      {count !== undefined && (
-        <span
-          className={cx(
-            'rounded-full px-1.5 text-[10px] tabular-nums',
-            checked ? 'bg-white/25' : 'bg-slate-100 text-slate-500',
-          )}
-        >
-          {formatNumber(count)}
-        </span>
-      )}
-    </button>
   );
 }

@@ -3,29 +3,17 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-navy-50: #eef3fb;
-  --color-navy-100: #d9e3f5;
-  --color-navy-200: #b6c8ea;
-  --color-navy-300: #8aa6db;
-  --color-navy-400: #5b7fc8;
-  --color-navy-500: #3a5eb0;
-  --color-navy-600: #2a4791;
-  --color-navy-700: #223a76;
-  --color-navy-800: #1b2f5f;
-  --color-navy-900: #14234a;
-  --color-navy-950: #0c1631;
-
-  --animate-fade-in: fade-in 0.18s ease-out;
-  --animate-slide-up: slide-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-slide-left: slide-left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-in: fade-in 0.15s ease-out;
+  --animate-slide-up: slide-up 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-left: slide-left 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 
   @keyframes fade-in {
     from { opacity: 0; }
     to { opacity: 1; }
   }
   @keyframes slide-up {
-    from { opacity: 0; transform: translateY(16px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   @keyframes slide-left {
     from { transform: translateX(100%); }
@@ -36,40 +24,46 @@
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   body {
-    @apply bg-slate-100 text-slate-800;
+    background-color: #ffffff;
+    color: #111827;
   }
   input[type="range"] {
-    accent-color: var(--color-navy-700);
+    accent-color: #18181b;
   }
-  input[type="checkbox"] {
-    accent-color: var(--color-navy-700);
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #2563eb;
   }
 }
 
-@utility card {
-  @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+@utility surface {
+  @apply rounded-xl border border-slate-200/90 bg-white;
 }
 @utility input {
-  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/20;
+  @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/10;
 }
 @utility label {
-  @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+  @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-500/40 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30 disabled:cursor-not-allowed disabled:opacity-50;
 }
-@utility btn-primary {
-  @apply btn bg-navy-800 text-white shadow-sm hover:bg-navy-900;
+@utility btn-dark {
+  @apply btn bg-zinc-900 text-white hover:bg-zinc-800;
 }
-@utility btn-secondary {
-  @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+@utility btn-blue {
+  @apply btn bg-blue-600 text-white hover:bg-blue-700;
+}
+@utility btn-outline {
+  @apply btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50;
 }
 @utility btn-ghost {
-  @apply btn text-slate-600 hover:bg-slate-100;
+  @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900;
 }
 @utility scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: #d1d5db transparent;
 }

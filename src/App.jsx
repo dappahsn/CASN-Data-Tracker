@@ -1,9 +1,10 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, ChevronDown, ChevronUp, ExternalLink, Filter, ShieldCheck } from 'lucide-react';
-import { CompareBar, CompareModal } from './components/CompareModal';
+import { Filter } from 'lucide-react';
+import { BrandLogo } from './components/BrandLogo';
+import { CompareBar, CompareSplitView } from './components/CompareModal';
 import DetailModal from './components/DetailModal';
-import FilterPanel, { DEFAULT_FILTERS, countActiveFilters } from './components/FilterPanel';
-import { EventTabsBar, Header } from './components/Header';
+import FilterSidebarCard, { DEFAULT_FILTERS, countActiveFilters } from './components/FilterPanel';
+import { PageTitleBanner, PortalHeader } from './components/Header';
 import {
   EmptyState,
   Pagination,
@@ -12,16 +13,15 @@ import {
   ResultsTable,
   ResultsToolbar,
 } from './components/Results';
-import { KpiCards, StatsVisualization, computeStats } from './components/Stats';
+import { StatsOverviewPanel, UnifiedSummaryCard, computeStats } from './components/Stats';
 import { Toast } from './components/ui';
 import WatchlistDrawer from './components/WatchlistDrawer';
-import { SSCASN_FORMASI_URL } from './data/references';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { fetchOfficialEvents, fetchOfficialFormasi } from './lib/api';
 import { cx, exportToCsv, formatNumber, matchesPendidikanQuery } from './lib/utils';
 
 const MAX_WATCHLIST_ITEMS = 200;
-const ALLOWED_PAGE_SIZES = new Set([12, 24, 48, 96]);
+const ALLOWED_PAGE_SIZES = new Set([12, 18, 24, 48, 96]);
 
 const isValidFormationShape = (item) =>
   Boolean(item && typeof item === 'object' && typeof item.id === 'string' && typeof item.jabatan === 'string');
@@ -41,11 +41,11 @@ export default function App() {
   // Persisted UI, Watchlist, & Compare states dengan validasi skema
   const [watchlist, setWatchlist] = useLocalStorage('casn_watchlist_v2', [], validateWatchlist);
   const [viewMode, setViewMode] = useLocalStorage(
-    'casn_view_mode_v1',
-    'table',
+    'casn_view_mode_v2',
+    'grid',
     (v) => v === 'table' || v === 'grid',
   );
-  const [pageSize, setPageSize] = useLocalStorage('casn_page_size_v1', 12, (v) => ALLOWED_PAGE_SIZES.has(v));
+  const [pageSize, setPageSize] = useLocalStorage('casn_page_size_v2', 18, (v) => ALLOWED_PAGE_SIZES.has(v));
   const [comparePair, setComparePair] = useLocalStorage(
     'casn_compare_pair_v1',
     { left: null, right: null },
@@ -63,16 +63,17 @@ export default function App() {
   const sessionCacheRef = useRef(new Map());
   const abortRef = useRef(null);
 
-  // Filter & UI states
+  // Navigation & Filter UI states
+  const [activeTab, setActiveTab] = useState('formasi'); // 'formasi' | 'statistik' | 'compare'
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  // Filter & Pagination
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const deferredFilters = useDeferredValue(filters);
   const [page, setPage] = useState(1);
-  const [showCharts, setShowCharts] = useState(true);
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
-  // Modals
+  // Modals & Drawers
   const [selectedFormation, setSelectedFormation] = useState(null);
-  const [compareOpen, setCompareOpen] = useState(false);
   const [watchlistOpen, setWatchlistOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -171,13 +172,15 @@ export default function App() {
   }, [formations, deferredFilters.watchlistOnly, watchlist, watchedMap]);
 
   // Indeks O(N) tunggal untuk ribuan Program Studi & puluhan Instansi resmi BKN
-  const { prodiOptions, prodiCounts, instansiOptions, instansiCounts, quickCounts } = useMemo(() => {
+  const { prodiOptions, prodiCounts, instansiOptions, instansiCounts, quickCounts, totalEventKursi } = useMemo(() => {
     const pCounts = {};
     const iCounts = {};
     const qCounts = { eksklusifProdi: 0, umum: 0, disabilitas: 0, cumlaude: 0, papua: 0 };
+    let kursiSum = 0;
 
     for (let i = 0; i < formations.length; i++) {
       const f = formations[i];
+      kursiSum += f.kebutuhan || 0;
       if (f.instansi) {
         iCounts[f.instansi] = (iCounts[f.instansi] || 0) + 1;
       }
@@ -203,6 +206,7 @@ export default function App() {
       instansiOptions: iOpts,
       instansiCounts: iCounts,
       quickCounts: qCounts,
+      totalEventKursi: kursiSum,
     };
   }, [formations]);
 
@@ -350,6 +354,11 @@ export default function App() {
     setComparePair({ left: null, right: null });
   }, [setComparePair]);
 
+  const openCompareTab = useCallback(() => {
+    setActiveTab('compare');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const handleExportCsv = useCallback(
     (delimiter = ';') => {
       if (!filteredRows.length) return;
@@ -360,197 +369,186 @@ export default function App() {
   );
 
   const activeFilterCount = countActiveFilters(filters);
+  const activeEvent = useMemo(
+    () => events.find((e) => e.event_id === activeEventId) || events[0] || null,
+    [events, activeEventId],
+  );
+
+  const bannerTitle =
+    activeTab === 'compare'
+      ? 'Bandingkan Formasi'
+      : activeTab === 'statistik'
+        ? 'Statistik Formasi'
+        : 'Formasi CASN';
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100">
+    <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      <Header
-        loading={loading}
-        error={error}
+      <PortalHeader
+        events={events}
+        activeEventId={activeEventId}
+        onSelectEvent={handleSelectEvent}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
         watchCount={watchlist.length}
+        compareCount={compareCount}
+        loading={loading}
+        exportDisabled={loading || filteredRows.length === 0}
         onRefresh={() => initOrRefresh({ refresh: true })}
         onOpenWatchlist={() => setWatchlistOpen(true)}
+        onExport={handleExportCsv}
+      />
+
+      <PageTitleBanner
+        title={bannerTitle}
+        totalFound={filteredRows.length}
+        totalKursi={totalEventKursi}
+        eventName={activeEvent?.nama_event}
+        loading={loading}
+        error={error}
       />
 
       <main
         className={cx(
-          'mx-auto w-full max-w-[1440px] flex-1 space-y-4 px-4 py-5 sm:px-6',
-          compareCount > 0 && 'pb-32',
+          'mx-auto w-full max-w-[1160px] flex-1 px-4 py-7 sm:px-6',
+          activeTab !== 'compare' && compareCount > 0 && 'pb-28',
         )}
       >
-        <EventTabsBar
-          events={events}
-          activeEventId={activeEventId}
-          onSelectEvent={handleSelectEvent}
-          datasetSize={formations.length}
-          loading={loading}
-          fetchedAt={fetchedAt}
-        />
+        {activeTab === 'statistik' && (
+          <div className="space-y-5">
+            <UnifiedSummaryCard stats={stats} filters={filters} fetchedAt={fetchedAt} loading={loading} />
+            <StatsOverviewPanel stats={stats} loading={loading} />
+          </div>
+        )}
 
-        <div className="flex items-center justify-between gap-2 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileFilterOpen((o) => !o)}
-            className="btn-secondary py-2 text-xs"
-          >
-            <Filter className="h-3.5 w-3.5 text-navy-700" />
-            {mobileFilterOpen ? 'Sembunyikan Filter' : 'Tampilkan Filter Pencarian'}
-            {activeFilterCount > 0 && (
-              <span className="rounded-full bg-navy-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowCharts((s) => !s)}
-            className="btn-ghost py-2 text-xs"
-          >
-            <BarChart3 className="h-3.5 w-3.5" />
-            {showCharts ? 'Ringkas Grafik' : 'Lihat Grafik'}
-          </button>
-        </div>
+        {activeTab === 'compare' && (
+          <CompareSplitView
+            pair={comparePair}
+            candidateRows={filteredRows.length > 0 ? filteredRows : formations}
+            watchlist={watchlist}
+            onSetSlot={handleSetCompareSlot}
+            onSwap={handleSwapCompare}
+            onClearAll={handleClearCompare}
+            onOpenDetail={(f) => setSelectedFormation(f)}
+          />
+        )}
 
-        <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <aside className={cx('lg:sticky lg:top-[76px] lg:block', mobileFilterOpen ? 'block' : 'hidden')}>
-            <FilterPanel
-              filters={filters}
-              setFilter={setFilter}
-              onReset={resetFilters}
-              prodiOptions={prodiOptions}
-              prodiCounts={prodiCounts}
-              instansiOptions={instansiOptions}
-              instansiCounts={instansiCounts}
-              quickCounts={quickCounts}
-              watchCount={watchlist.length}
-            />
-          </aside>
-
-          <section className="min-w-0 space-y-4">
-            <KpiCards stats={stats} loading={loading} />
-
-            <div className="space-y-2">
-              <div className="hidden items-center justify-between lg:flex">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Ringkasan Alokasi Formasi &amp; Sebaran Instansi
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowCharts((s) => !s)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-navy-800"
-                >
-                  {showCharts ? (
-                    <>
-                      Sembunyikan grafik <ChevronUp className="h-3.5 w-3.5" />
-                    </>
-                  ) : (
-                    <>
-                      Tampilkan grafik <ChevronDown className="h-3.5 w-3.5" />
-                    </>
-                  )}
-                </button>
-              </div>
-              {showCharts && <StatsVisualization stats={stats} loading={loading} />}
+        {activeTab === 'formasi' && (
+          <>
+            {/* Mobile Filter Toggle */}
+            <div className="mb-4 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen((o) => !o)}
+                className="btn-outline w-full justify-between py-2.5 text-xs"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Filter className="h-3.5 w-3.5 text-slate-500" />
+                  <span>{mobileFilterOpen ? 'Sembunyikan Filter Formasi' : 'Tampilkan Filter Formasi'}</span>
+                </span>
+                {activeFilterCount > 0 && (
+                  <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                    {activeFilterCount} aktif
+                  </span>
+                )}
+              </button>
             </div>
 
-            <ResultsToolbar
-              total={filteredRows.length}
-              viewMode={viewMode}
-              setViewMode={setViewMode}
-              pageSize={pageSize}
-              setPageSize={setPageSize}
-              onExport={handleExportCsv}
-              compareCount={compareCount}
-              onOpenCompare={() => setCompareOpen(true)}
-              disabled={loading || filteredRows.length === 0}
-            />
+            <div className="grid items-start gap-7 lg:grid-cols-[260px_minmax(0,1fr)]">
+              <aside className={cx('lg:block', mobileFilterOpen ? 'block' : 'hidden')}>
+                <FilterSidebarCard
+                  filters={filters}
+                  setFilter={setFilter}
+                  onReset={resetFilters}
+                  prodiOptions={prodiOptions}
+                  prodiCounts={prodiCounts}
+                  instansiOptions={instansiOptions}
+                  instansiCounts={instansiCounts}
+                  quickCounts={quickCounts}
+                  watchCount={watchlist.length}
+                />
+              </aside>
 
-            {loading ? (
-              <ResultsSkeleton viewMode={viewMode} />
-            ) : filteredRows.length === 0 ? (
-              <EmptyState
-                hasFilters={activeFilterCount > 0}
-                onReset={resetFilters}
-                errorMessage={error}
-                onRetry={() => initOrRefresh({ refresh: true })}
-              />
-            ) : viewMode === 'grid' ? (
-              <ResultsGrid
-                rows={pagedRows}
-                activeProdiQuery={filters.prodi}
-                isWatched={isWatched}
-                compareSlot={compareSlot}
-                onSetCompareSlot={handleSetCompareSlot}
-                onToggleWatch={handleToggleWatch}
-                onOpen={(f) => setSelectedFormation(f)}
-              />
-            ) : (
-              <ResultsTable
-                rows={pagedRows}
-                activeProdiQuery={filters.prodi}
-                isWatched={isWatched}
-                compareSlot={compareSlot}
-                onSetCompareSlot={handleSetCompareSlot}
-                onToggleWatch={handleToggleWatch}
-                onOpen={(f) => setSelectedFormation(f)}
-              />
-            )}
+              <section className="min-w-0 space-y-4">
+                <ResultsToolbar
+                  total={filteredRows.length}
+                  shownCount={pagedRows.length}
+                  filters={filters}
+                  setFilter={setFilter}
+                  onResetFilters={resetFilters}
+                  viewMode={viewMode}
+                  setViewMode={setViewMode}
+                  pageSize={pageSize}
+                  setPageSize={setPageSize}
+                />
 
-            {!loading && filteredRows.length > 0 && (
-              <Pagination
-                page={safePage}
-                totalPages={totalPages}
-                onChange={(p) => setPage(p)}
-                total={filteredRows.length}
-                pageSize={pageSize}
-              />
-            )}
-          </section>
-        </div>
+                {loading ? (
+                  <ResultsSkeleton viewMode={viewMode} />
+                ) : filteredRows.length === 0 ? (
+                  <EmptyState
+                    hasFilters={activeFilterCount > 0}
+                    onReset={resetFilters}
+                    errorMessage={error}
+                    onRetry={() => initOrRefresh({ refresh: true })}
+                  />
+                ) : viewMode === 'grid' ? (
+                  <ResultsGrid
+                    rows={pagedRows}
+                    activeProdiQuery={filters.prodi}
+                    isWatched={isWatched}
+                    compareSlot={compareSlot}
+                    onSetCompareSlot={handleSetCompareSlot}
+                    onToggleWatch={handleToggleWatch}
+                    onOpen={(f) => setSelectedFormation(f)}
+                  />
+                ) : (
+                  <ResultsTable
+                    rows={pagedRows}
+                    activeProdiQuery={filters.prodi}
+                    isWatched={isWatched}
+                    compareSlot={compareSlot}
+                    onSetCompareSlot={handleSetCompareSlot}
+                    onToggleWatch={handleToggleWatch}
+                    onOpen={(f) => setSelectedFormation(f)}
+                  />
+                )}
+
+                {!loading && filteredRows.length > 0 && (
+                  <Pagination
+                    page={safePage}
+                    totalPages={totalPages}
+                    onChange={(p) => setPage(p)}
+                    total={filteredRows.length}
+                    pageSize={pageSize}
+                  />
+                )}
+              </section>
+            </div>
+          </>
+        )}
       </main>
 
-      <footer className="mt-10 border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-slate-500 sm:flex-row sm:px-6">
-          <p className="flex items-center gap-2 text-center sm:text-left">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-navy-700" />
-            <span>
-              <strong>CASN Data Tracker</strong> — Menampilkan data formasi yang tersinkron langsung dengan daftar formasi resmi SSCASN BKN.
-            </span>
-          </p>
-          <a
-            href={SSCASN_FORMASI_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 font-semibold text-navy-700 hover:underline"
-          >
-            sscasn.bkn.go.id/daftar-formasi <ExternalLink className="h-3 w-3" />
-          </a>
+      <footer className="border-t border-slate-100 bg-white py-5 text-xs text-slate-400">
+        <div className="mx-auto flex max-w-[1160px] flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+            <BrandLogo size="sm" />
+            <span className="hidden text-slate-300 sm:inline">·</span>
+            <span>Data formasi tersinkron langsung dengan portal resmi SSCASN BKN.</span>
+          </div>
+          <span>Menampilkan {formatNumber(formations.length)} formasi pada event aktif</span>
         </div>
       </footer>
 
-      <CompareBar
-        pair={comparePair}
-        onClearSide={(side) => handleSetCompareSlot(side, null)}
-        onSwap={handleSwapCompare}
-        onClearAll={handleClearCompare}
-        onOpen={() => setCompareOpen(true)}
-      />
-
-      <CompareModal
-        open={compareOpen}
-        pair={comparePair}
-        candidateRows={filteredRows.length > 0 ? filteredRows : formations}
-        watchlist={watchlist}
-        onSetSlot={handleSetCompareSlot}
-        onSwap={handleSwapCompare}
-        onClearAll={handleClearCompare}
-        onClose={() => setCompareOpen(false)}
-        onOpenDetail={(f) => {
-          setCompareOpen(false);
-          setSelectedFormation(f);
-        }}
-      />
+      {activeTab !== 'compare' && (
+        <CompareBar
+          pair={comparePair}
+          onClearSide={(side) => handleSetCompareSlot(side, null)}
+          onSwap={handleSwapCompare}
+          onClearAll={handleClearCompare}
+          onOpen={openCompareTab}
+        />
+      )}
 
       <DetailModal
         formation={selectedFormation}
@@ -560,7 +558,7 @@ export default function App() {
         onToggleWatch={handleToggleWatch}
         compareSlot={compareSlot}
         onSetCompareSlot={handleSetCompareSlot}
-        onOpenCompare={() => setCompareOpen(true)}
+        onOpenCompare={openCompareTab}
       />
 
       <WatchlistDrawer
@@ -578,11 +576,12 @@ export default function App() {
         }}
         onShowOnly={() => {
           setFilter('watchlistOnly', true);
+          setActiveTab('formasi');
           setWatchlistOpen(false);
         }}
         compareSlot={compareSlot}
         onSetCompareSlot={handleSetCompareSlot}
-        onOpenCompare={() => setCompareOpen(true)}
+        onOpenCompare={openCompareTab}
       />
     </div>
   );

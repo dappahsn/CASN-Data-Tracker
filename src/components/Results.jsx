@@ -1,154 +1,228 @@
-import { useEffect, useRef, useState } from 'react';
 import {
-  Armchair,
-  CalendarDays,
-  ChevronDown,
+  Accessibility,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Columns2,
-  Download,
-  FileSpreadsheet,
   GraduationCap,
+  Heart,
   LayoutGrid,
+  List,
   MapPin,
   RefreshCw,
   RotateCcw,
+  Search,
   SearchX,
-  Star,
-  Table2,
   Wallet,
+  X,
 } from 'lucide-react';
-import { cx, formatGajiRange, formatNumber, formatUsiaRange, getProdiCompetition } from '../lib/utils';
+import { SORT_OPTIONS, TINGKAT_LABEL } from '../data/references';
+import { cx, formatGajiRange, formatNumber, formatRupiahShort, formatUsiaRange, getProdiCompetition } from '../lib/utils';
 import { InstansiLogo, JenisFormasiBadge, PengadaanBadge, ProdiCompetitionBadge } from './ui';
 
 /* ------------------------------------------------------------------ */
-/* Toolbar                                                             */
+/* Search & Sort Bar + View Toggle (Maganghub Style)                   */
 /* ------------------------------------------------------------------ */
+
+function buildActiveChips(filters, setFilter) {
+  const chips = [];
+  if (filters.pengadaan !== 'Semua') {
+    chips.push({
+      key: 'pengadaan',
+      label: filters.pengadaan,
+      clear: () => setFilter('pengadaan', 'Semua'),
+    });
+  }
+  if (filters.tingkat !== 'Semua') {
+    chips.push({
+      key: 'tingkat',
+      label: TINGKAT_LABEL[filters.tingkat] || filters.tingkat,
+      clear: () => setFilter('tingkat', 'Semua'),
+    });
+  }
+  if (filters.eksklusifProdi || filters.maxProdi > 0) {
+    const val = filters.eksklusifProdi ? 1 : filters.maxProdi;
+    chips.push({
+      key: 'maxProdi',
+      label: val === 1 ? 'Khusus 1 Prodi (0 saingan)' : `Maks. ${val} Prodi`,
+      clear: () => {
+        setFilter('maxProdi', 0);
+        setFilter('eksklusifProdi', false);
+      },
+    });
+  }
+  if (filters.prodi) {
+    chips.push({
+      key: 'prodi',
+      label: `Prodi: ${filters.prodi}`,
+      clear: () => setFilter('prodi', ''),
+    });
+  }
+  if (filters.instansi) {
+    chips.push({
+      key: 'instansi',
+      label: filters.instansi,
+      clear: () => setFilter('instansi', ''),
+    });
+  }
+  if (filters.lokasi) {
+    chips.push({
+      key: 'lokasi',
+      label: `Lokasi: ${filters.lokasi}`,
+      clear: () => setFilter('lokasi', ''),
+    });
+  }
+  if (filters.gajiMin > 0) {
+    chips.push({
+      key: 'gajiMin',
+      label: `Gaji ≥ ${formatRupiahShort(filters.gajiMin)}`,
+      clear: () => setFilter('gajiMin', 0),
+    });
+  }
+  if (filters.umum) chips.push({ key: 'umum', label: 'Umum', clear: () => setFilter('umum', false) });
+  if (filters.disabilitas)
+    chips.push({ key: 'disabilitas', label: 'Ramah Disabilitas', clear: () => setFilter('disabilitas', false) });
+  if (filters.cumlaude)
+    chips.push({ key: 'cumlaude', label: 'Lulusan Terbaik', clear: () => setFilter('cumlaude', false) });
+  if (filters.papua) chips.push({ key: 'papua', label: 'Putra/Putri Papua', clear: () => setFilter('papua', false) });
+  if (filters.watchlistOnly)
+    chips.push({ key: 'watchlistOnly', label: 'Watchlist', clear: () => setFilter('watchlistOnly', false) });
+  return chips;
+}
 
 export function ResultsToolbar({
   total,
+  shownCount,
+  filters,
+  setFilter,
+  onResetFilters,
   viewMode,
   setViewMode,
   pageSize,
   setPageSize,
-  onExport,
-  compareCount,
-  onOpenCompare,
-  disabled,
 }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    const h = (e) => !ref.current?.contains(e.target) && setOpen(false);
-    document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
-  }, []);
+  const chips = buildActiveChips(filters, setFilter);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <p className="mr-auto text-sm text-slate-600">
-        Menampilkan <span className="font-bold text-slate-900">{formatNumber(total)}</span> formasi
-      </p>
-
-      <button
-        type="button"
-        onClick={onOpenCompare}
-        disabled={disabled && compareCount === 0}
-        className={cx(
-          'btn py-1.5 text-xs',
-          compareCount > 0
-            ? 'border border-navy-300 bg-navy-50 text-navy-900 hover:bg-navy-100'
-            : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-        )}
-      >
-        <Columns2 className="h-3.5 w-3.5 text-navy-700" />
-        <span>Bandingkan Kiri–Kanan</span>
-        <span
-          className={cx(
-            'rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums',
-            compareCount === 2
-              ? 'bg-emerald-600 text-white'
-              : compareCount === 1
-                ? 'bg-navy-700 text-white'
-                : 'bg-slate-100 text-slate-500',
+    <div className="space-y-3.5">
+      {/* Row 1: Search Bar + Sort Box */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <input
+            type="text"
+            value={filters.keyword}
+            onChange={(e) => setFilter('keyword', e.target.value)}
+            placeholder="Cari berdasarkan jabatan, kode, atau nama instansi..."
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-4 pr-10 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/10"
+          />
+          {filters.keyword ? (
+            <button
+              type="button"
+              onClick={() => setFilter('keyword', '')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
+              aria-label="Hapus pencarian"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : (
+            <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           )}
-        >
-          {compareCount}/2
-        </span>
-      </button>
+        </div>
 
-      <label className="flex items-center gap-1.5 text-xs text-slate-500">
-        <span className="hidden sm:inline">Baris/hal</span>
-        <select
-          className="input w-auto py-1.5 pr-7 text-xs"
-          value={pageSize}
-          onChange={(e) => setPageSize(Number(e.target.value))}
-        >
-          {[12, 24, 48, 96].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
-        {[
-          { v: 'table', icon: Table2, label: 'Tabel' },
-          { v: 'grid', icon: LayoutGrid, label: 'Kartu' },
-        ].map(({ v, icon: Icon, label }) => (
-          <button
-            key={v}
-            onClick={() => setViewMode(v)}
-            className={cx(
-              'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition',
-              viewMode === v ? 'bg-navy-800 text-white' : 'text-slate-500 hover:text-slate-800',
-            )}
-            aria-pressed={viewMode === v}
+        <div className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+          <span className="text-slate-500">Urutkan:</span>
+          <select
+            aria-label="Urutkan formasi"
+            value={filters.sort}
+            onChange={(e) => setFilter('sort', e.target.value)}
+            className="cursor-pointer bg-transparent font-semibold text-slate-800 focus:outline-none"
           >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </button>
-        ))}
+            {SORT_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      <div className="relative" ref={ref}>
-        <button onClick={() => setOpen((o) => !o)} disabled={disabled} className="btn-primary py-1.5 text-xs">
-          <Download className="h-3.5 w-3.5" /> Ekspor CSV <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-        </button>
-        {open && (
-          <div className="absolute right-0 z-30 mt-1 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
-            <button
-              onClick={() => {
-                onExport(';');
-                setOpen(false);
-              }}
-              className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-slate-50"
-            >
-              <FileSpreadsheet className="mt-0.5 h-4 w-4 text-emerald-600" />
-              <span>
-                <span className="block text-sm font-semibold text-slate-800">Excel (Regional Indonesia)</span>
-                <span className="block text-[11px] text-slate-500">Pemisah titik koma ( ; ) + UTF-8 BOM</span>
-              </span>
-            </button>
-            <button
-              onClick={() => {
-                onExport(',');
-                setOpen(false);
-              }}
-              className="flex w-full items-start gap-2.5 border-t border-slate-100 px-3 py-2.5 text-left hover:bg-slate-50"
-            >
-              <FileSpreadsheet className="mt-0.5 h-4 w-4 text-sky-600" />
-              <span>
-                <span className="block text-sm font-semibold text-slate-800">CSV Standar</span>
-                <span className="block text-[11px] text-slate-500">Pemisah koma ( , ) — Google Sheets</span>
-              </span>
-            </button>
-          </div>
-        )}
+      {/* Row 2: Shown Count + Circular View Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">
+          Menampilkan <strong className="font-semibold text-slate-700">{formatNumber(shownCount)}</strong> dari{' '}
+          <strong className="font-semibold text-slate-700">{formatNumber(total)}</strong> formasi
+        </p>
+
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="Jumlah formasi per halaman"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 focus:border-blue-600 focus:outline-none"
+            value={pageSize}
+            onChange={(e) => setPageSize(Number(e.target.value))}
+          >
+            {[12, 18, 24, 48, 96].map((n) => (
+              <option key={n} value={n}>
+                {n}/hal
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setViewMode('grid')}
+            aria-pressed={viewMode === 'grid'}
+            title="Tampilan Kartu"
+            className={cx(
+              'flex h-8 w-8 items-center justify-center rounded-full transition',
+              viewMode === 'grid' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200',
+            )}
+          >
+            <LayoutGrid className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode('table')}
+            aria-pressed={viewMode === 'table'}
+            title="Tampilan Tabel"
+            className={cx(
+              'flex h-8 w-8 items-center justify-center rounded-full transition',
+              viewMode === 'table' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200',
+            )}
+          >
+            <List className="h-4 w-4" />
+          </button>
+        </div>
       </div>
+
+      {/* Row 3: Active Filter Chips */}
+      {chips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {chips.map((c) => (
+            <span
+              key={c.key}
+              className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
+            >
+              <span className="max-w-[240px] truncate">{c.label}</span>
+              <button
+                type="button"
+                onClick={c.clear}
+                className="rounded-full p-0.5 text-blue-500 hover:bg-blue-100 hover:text-blue-800"
+                aria-label={`Hapus filter ${c.label}`}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className="px-2 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800 hover:underline"
+          >
+            Hapus filter
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -160,36 +234,32 @@ export function ResultsToolbar({
 function WatchButton({ active, onClick, className }) {
   return (
     <button
+      type="button"
       onClick={(e) => {
         e.stopPropagation();
         onClick();
       }}
       title={active ? 'Hapus dari Watchlist' : 'Simpan ke Watchlist'}
-      className={cx('rounded-lg p-1.5 transition hover:bg-amber-50', className)}
+      className={cx('rounded-lg p-1.5 transition hover:bg-slate-100', className)}
     >
-      <Star className={cx('h-4 w-4', active ? 'fill-amber-400 text-amber-500' : 'text-slate-300 hover:text-amber-500')} />
+      <Heart className={cx('h-4 w-4', active ? 'fill-rose-500 text-rose-500' : 'text-slate-300 hover:text-slate-500')} />
     </button>
   );
 }
 
-/**
- * Tombol pilih langsung Slot Kiri atau Slot Kanan pada setiap baris/kartu formasi.
- */
 function CompareSlotButtons({ slot, onSetSlot }) {
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex overflow-hidden rounded-lg border border-slate-200 bg-white text-[11px] font-bold shadow-2xs"
-      title="Pilih formasi ini untuk dibandingkan di sisi Kiri atau Kanan"
+      className="inline-flex overflow-hidden rounded-lg border border-slate-200 bg-white text-[11px] font-semibold"
+      title="Pilih untuk dibandingkan di sisi Kiri atau Kanan"
     >
       <button
         type="button"
         onClick={() => onSetSlot('left')}
         className={cx(
           'px-2 py-1 transition',
-          slot === 'left'
-            ? 'bg-sky-600 text-white'
-            : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700',
+          slot === 'left' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50',
         )}
       >
         {slot === 'left' ? '✓ Kiri' : 'Kiri'}
@@ -199,9 +269,7 @@ function CompareSlotButtons({ slot, onSetSlot }) {
         onClick={() => onSetSlot('right')}
         className={cx(
           'border-l border-slate-200 px-2 py-1 transition',
-          slot === 'right'
-            ? 'bg-emerald-600 text-white'
-            : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700',
+          slot === 'right' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50',
         )}
       >
         {slot === 'right' ? '✓ Kanan' : 'Kanan'}
@@ -210,7 +278,7 @@ function CompareSlotButtons({ slot, onSetSlot }) {
   );
 }
 
-function summarizeProdi(f, activeProdiQuery = '') {
+function getOrderedProdiText(f, activeProdiQuery = '', limit = 3) {
   if (!f.prodiList?.length) return f.groupPendidikan || 'Sesuai ketentuan instansi';
   let ordered = f.prodiList;
   const q = activeProdiQuery.trim().toLowerCase();
@@ -219,116 +287,68 @@ function summarizeProdi(f, activeProdiQuery = '') {
     const others = f.prodiList.filter((p) => !p.toLowerCase().includes(q));
     if (matched.length) ordered = [...matched, ...others];
   }
-  const shown = ordered.slice(0, 2).join(', ');
-  const rest = ordered.length - 2;
-  return rest > 0 ? `${shown} (+${rest} prodi saingan)` : shown;
+  const shown = ordered.slice(0, limit).join(', ');
+  const rest = ordered.length - limit;
+  return rest > 0 ? `${shown}, +${rest} lainnya` : shown;
 }
 
-/* ------------------------------------------------------------------ */
-/* Table View                                                          */
-/* ------------------------------------------------------------------ */
+function getCornerRibbon(f) {
+  if (f.isDisabilitas) {
+    return { label: 'Ramah Disabilitas', icon: Accessibility };
+  }
+  if (f.jenisFormasiTag === 'CUMLAUDE') {
+    return { label: 'Lulusan Terbaik', icon: null };
+  }
+  if (f.jenisFormasiTag === 'PAPUA') {
+    return { label: 'Putra/Putri Papua', icon: null };
+  }
+  return null;
+}
 
-export function ResultsTable({
-  rows,
-  activeProdiQuery = '',
-  isWatched,
-  compareSlot,
-  onSetCompareSlot,
-  onToggleWatch,
-  onOpen,
-}) {
+function OpportunityDotPill({ formation }) {
+  const pc = getProdiCompetition(formation);
+  if (pc.sainganCount === 0) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-600">
+        <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+        Peluang Besar (0 Prodi Saingan)
+      </span>
+    );
+  }
+  if (pc.sainganCount !== null && pc.sainganCount <= 2) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-600">
+        <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+        Minim Saingan ({pc.sainganCount} Prodi Lain)
+      </span>
+    );
+  }
+  if (pc.sainganCount !== null && pc.sainganCount <= 9) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+        {formatNumber(pc.sainganCount)} Prodi Saingan
+      </span>
+    );
+  }
+  if (formation.isSemuaJurusan || (pc.sainganCount !== null && pc.sainganCount >= 10)) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-600">
+        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+        {formation.isSemuaJurusan ? 'Semua Jurusan' : `${formatNumber(pc.sainganCount)} Prodi Saingan`}
+      </span>
+    );
+  }
   return (
-    <div className="card overflow-hidden">
-      <div className="scrollbar-thin overflow-x-auto">
-        <table className="w-full min-w-[1120px] text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-3 py-3">Bandingkan</th>
-              <th className="px-3 py-3">Jabatan &amp; Instansi</th>
-              <th className="px-3 py-3">Lokasi Penempatan / Unit Kerja</th>
-              <th className="px-3 py-3">Kualifikasi Pendidikan</th>
-              <th className="px-3 py-3">Saingan Prodi</th>
-              <th className="px-3 py-3 text-right">Kebutuhan</th>
-              <th className="px-3 py-3">Usia</th>
-              <th className="px-3 py-3">Estimasi Gaji</th>
-              <th className="w-10 px-3 py-3" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.map((f) => {
-              const slot = compareSlot(f.id);
-              const pc = getProdiCompetition(f);
-              return (
-                <tr
-                  key={f.id}
-                  onClick={() => onOpen(f)}
-                  className={cx(
-                    'cursor-pointer transition hover:bg-navy-50/50',
-                    slot === 'left' && 'bg-sky-50/70',
-                    slot === 'right' && 'bg-emerald-50/70',
-                  )}
-                >
-                  <td className="whitespace-nowrap px-3 py-3 align-top">
-                    <CompareSlotButtons slot={slot} onSetSlot={(side) => onSetCompareSlot(side, f)} />
-                  </td>
-                  <td className="max-w-[300px] px-3 py-3 align-top">
-                    <div className="flex items-start gap-2.5">
-                      <InstansiLogo src={f.logoUrl} alt={f.instansi} className="mt-0.5 h-9 w-9 rounded-lg" />
-                      <div className="min-w-0">
-                        <p className="font-semibold leading-snug text-slate-900">{f.jabatan}</p>
-                        <p className="mt-0.5 truncate text-xs text-slate-500" title={f.instansi}>
-                          {f.instansi}
-                        </p>
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          <PengadaanBadge value={f.pengadaan} />
-                          <JenisFormasiBadge value={f.jenisFormasi} showUmum />
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="max-w-[230px] px-3 py-3 align-top">
-                    <p className="line-clamp-3 text-xs leading-relaxed text-slate-700" title={f.lokasiFormasi}>
-                      {f.unitKerja}
-                    </p>
-                  </td>
-                  <td className="max-w-[220px] px-3 py-3 align-top">
-                    {f.groupPendidikan && (
-                      <p className="text-xs font-semibold text-slate-700">{f.groupPendidikan}</p>
-                    )}
-                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
-                      {summarizeProdi(f, activeProdiQuery)}
-                    </p>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 align-top">
-                    <ProdiCompetitionBadge formation={f} />
-                    <p className="mt-1 text-[11px] text-slate-400">{pc.displaySub}</p>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-right align-top">
-                    <span className="inline-flex items-center rounded-lg bg-navy-50 px-2.5 py-1 text-xs font-extrabold tabular-nums text-navy-800">
-                      {formatNumber(f.kebutuhan)} kursi
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 align-top text-xs text-slate-600">
-                    {formatUsiaRange(f)}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 align-top text-xs font-semibold text-slate-800">
-                    {formatGajiRange(f)}
-                  </td>
-                  <td className="px-2 py-2 align-top">
-                    <WatchButton active={isWatched(f.id)} onClick={() => onToggleWatch(f)} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+      Sesuai Ketentuan Jabatan
+    </span>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Grid Card View                                                      */
+/* 2-Column Maganghub Formation Cards                                  */
 /* ------------------------------------------------------------------ */
 
 export function ResultsGrid({
@@ -341,82 +361,204 @@ export function ResultsGrid({
   onOpen,
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2">
       {rows.map((f) => {
+        const watched = isWatched(f.id);
         const slot = compareSlot(f.id);
-        const pc = getProdiCompetition(f);
+        const ribbon = getCornerRibbon(f);
+        const RibbonIcon = ribbon?.icon;
+
         return (
           <article
             key={f.id}
             onClick={() => onOpen(f)}
             className={cx(
-              'card group flex cursor-pointer flex-col p-4 transition hover:-translate-y-0.5 hover:border-navy-300 hover:shadow-md',
-              slot === 'left' && 'border-sky-400 ring-2 ring-sky-500/20',
-              slot === 'right' && 'border-emerald-400 ring-2 ring-emerald-500/20',
+              'relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-300 hover:shadow-sm',
+              slot && 'border-blue-400 ring-1 ring-blue-600/20',
             )}
           >
-            <div className="flex items-start gap-2.5">
-              <InstansiLogo src={f.logoUrl} alt={f.instansi} className="h-11 w-11 rounded-xl" />
-              <div className="min-w-0 flex-1">
-                <h3 className="line-clamp-2 text-sm font-bold leading-snug text-slate-900 group-hover:text-navy-800">
+            {/* Corner Ribbon */}
+            {ribbon && (
+              <span className="absolute right-0 top-0 inline-flex items-center gap-1 rounded-bl-xl bg-blue-600 px-3 py-1 text-[11px] font-semibold text-white">
+                {RibbonIcon && <RibbonIcon className="h-3 w-3" />}
+                <span>{ribbon.label}</span>
+              </span>
+            )}
+
+            {/* Header: Emblem + Title + Instansi + Prodi Preview */}
+            <div className="flex items-start gap-3.5">
+              <InstansiLogo
+                src={f.logoUrl}
+                alt={f.instansi}
+                className="h-11 w-11 rounded-lg border-0 bg-transparent p-0"
+              />
+              <div className={cx('min-w-0 flex-1', ribbon && 'pr-28')}>
+                <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-slate-900" title={f.jabatan}>
                   {f.jabatan}
                 </h3>
-                <p className="mt-0.5 truncate text-xs font-medium text-slate-500">{f.instansi}</p>
+                <p className="mt-0.5 truncate text-xs font-medium text-slate-700" title={f.instansi}>
+                  {f.instansi}
+                </p>
+                <p className="mt-0.5 line-clamp-1 text-xs text-slate-400" title={f.namaPendidikan}>
+                  {getOrderedProdiText(f, activeProdiQuery, 3)}
+                </p>
               </div>
-              <WatchButton active={isWatched(f.id)} onClick={() => onToggleWatch(f)} className="-mr-1.5 -mt-1" />
             </div>
 
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
-              <div className="flex flex-wrap items-center gap-1">
-                <PengadaanBadge value={f.pengadaan} />
-                <JenisFormasiBadge value={f.jenisFormasi} showUmum />
-                <ProdiCompetitionBadge formation={f} showLabel={false} />
+            {/* Metadata Lines */}
+            <div className="mt-3.5 space-y-1.5 text-xs text-slate-500">
+              <p className="flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <span className="truncate" title={f.lokasiFormasi}>
+                  {f.unitKerja}
+                </span>
+              </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="inline-flex items-center gap-1.5">
+                  <GraduationCap className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <span>{f.groupPendidikan || f.pengadaan}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Wallet className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <span>{formatGajiRange(f)}</span>
+                </span>
               </div>
-              <CompareSlotButtons slot={slot} onSetSlot={(side) => onSetCompareSlot(side, f)} />
             </div>
 
-            <p className="mt-2.5 flex items-start gap-1.5 text-xs text-slate-600">
-              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-              <span className="line-clamp-2 leading-snug">{f.unitKerja}</span>
-            </p>
-            <p className="mt-1.5 flex items-start gap-1.5 text-xs text-slate-500">
-              <GraduationCap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-              <span className="line-clamp-2 leading-snug">{summarizeProdi(f, activeProdiQuery)}</span>
-            </p>
-
-            <div className="mt-auto pt-3">
-              <div className="mb-2 flex items-center justify-between text-[11px]">
-                <span className="text-slate-400">{pc.displaySub}</span>
-                <span className={cx('font-semibold', pc.text)}>{pc.label}</span>
+            {/* Stat Pills + Opportunity Dot Pill */}
+            <div className="mt-3.5 space-y-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                  Kuota: {formatNumber(f.kebutuhan)}
+                </span>
+                <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                  Prodi: {f.isSemuaJurusan ? 'Semua' : formatNumber(f.totalProdi || 1)}
+                </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center">
+              <div>
+                <OpportunityDotPill formation={f} />
+              </div>
+            </div>
+
+            {/* Bottom Divider Footer */}
+            <div className="mt-auto pt-3.5">
+              <div className="flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
                 <div>
-                  <p className="flex items-center justify-center gap-1 text-[10px] font-semibold uppercase text-slate-400">
-                    <Armchair className="h-3 w-3" /> Kebutuhan
-                  </p>
-                  <p className="text-sm font-extrabold tabular-nums text-navy-900">
-                    {formatNumber(f.kebutuhan)}
-                  </p>
+                  <span className="block text-[10px] font-semibold text-slate-500">Jenis Pengadaan</span>
+                  <span className="mt-1 inline-block rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                    {f.pengadaan}
+                  </span>
                 </div>
-                <div className="border-x border-slate-200">
-                  <p className="flex items-center justify-center gap-1 text-[10px] font-semibold uppercase text-slate-400">
-                    <CalendarDays className="h-3 w-3" /> Usia
-                  </p>
-                  <p className="truncate text-xs font-bold leading-5 text-slate-800">{formatUsiaRange(f)}</p>
-                </div>
-                <div>
-                  <p className="flex items-center justify-center gap-1 text-[10px] font-semibold uppercase text-slate-400">
-                    <Wallet className="h-3 w-3" /> Gaji
-                  </p>
-                  <p className="truncate text-xs font-bold leading-5 text-slate-800">
-                    {f.gajiMin || f.gajiMax ? formatGajiRange(f).split(' – ')[0] : '-'}
-                  </p>
+
+                <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                  <CompareSlotButtons slot={slot} onSetSlot={(side) => onSetCompareSlot(side, f)} />
+                  <WatchButton active={watched} onClick={() => onToggleWatch(f)} />
                 </div>
               </div>
             </div>
           </article>
         );
       })}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Table View (Clean Minimal Table)                                    */
+/* ------------------------------------------------------------------ */
+
+export function ResultsTable({
+  rows,
+  activeProdiQuery = '',
+  isWatched,
+  compareSlot,
+  onSetCompareSlot,
+  onToggleWatch,
+  onOpen,
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="scrollbar-thin overflow-x-auto">
+        <table className="w-full min-w-[1000px] text-left text-sm">
+          <thead className="border-b border-slate-200 bg-[#fafafa] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <tr>
+              <th className="px-4 py-3">Bandingkan</th>
+              <th className="px-3 py-3">Jabatan &amp; Instansi</th>
+              <th className="px-3 py-3">Lokasi / Unit Kerja</th>
+              <th className="px-3 py-3">Kualifikasi Pendidikan</th>
+              <th className="px-3 py-3">Saingan Prodi</th>
+              <th className="px-3 py-3 text-right">Kuota</th>
+              <th className="px-3 py-3">Usia</th>
+              <th className="px-3 py-3">Estimasi Gaji</th>
+              <th className="w-10 px-3 py-3" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((f) => {
+              const slot = compareSlot(f.id);
+              return (
+                <tr
+                  key={f.id}
+                  onClick={() => onOpen(f)}
+                  className={cx(
+                    'cursor-pointer transition hover:bg-slate-50/80',
+                    slot && 'bg-blue-50/30',
+                  )}
+                >
+                  <td className="whitespace-nowrap px-4 py-3.5 align-top">
+                    <CompareSlotButtons slot={slot} onSetSlot={(side) => onSetCompareSlot(side, f)} />
+                  </td>
+                  <td className="max-w-[290px] px-3 py-3.5 align-top">
+                    <div className="flex items-start gap-2.5">
+                      <InstansiLogo
+                        src={f.logoUrl}
+                        alt={f.instansi}
+                        className="mt-0.5 h-9 w-9 rounded-lg border-0 bg-transparent p-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-bold leading-snug text-slate-900">{f.jabatan}</p>
+                        <p className="mt-0.5 truncate text-xs text-slate-500" title={f.instansi}>
+                          {f.instansi}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          <PengadaanBadge value={f.pengadaan} />
+                          <JenisFormasiBadge value={f.jenisFormasi} showUmum />
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="max-w-[220px] px-3 py-3.5 align-top">
+                    <p className="line-clamp-3 text-xs leading-relaxed text-slate-600" title={f.lokasiFormasi}>
+                      {f.unitKerja}
+                    </p>
+                  </td>
+                  <td className="max-w-[210px] px-3 py-3.5 align-top">
+                    {f.groupPendidikan && <p className="text-xs font-semibold text-slate-700">{f.groupPendidikan}</p>}
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
+                      {getOrderedProdiText(f, activeProdiQuery, 2)}
+                    </p>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3.5 align-top">
+                    <ProdiCompetitionBadge formation={f} />
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3.5 text-right align-top text-xs font-bold tabular-nums text-slate-900">
+                    {formatNumber(f.kebutuhan)}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3.5 align-top text-xs text-slate-600">
+                    {formatUsiaRange(f)}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3.5 align-top text-xs font-semibold text-slate-800">
+                    {formatGajiRange(f)}
+                  </td>
+                  <td className="px-2 py-2.5 align-top">
+                    <WatchButton active={isWatched(f.id)} onClick={() => onToggleWatch(f)} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -440,12 +582,13 @@ export function Pagination({ page, totalPages, onChange, total, pageSize }) {
 
   const Btn = ({ children, disabled, onClick, active, label }) => (
     <button
+      type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
       className={cx(
-        'flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm font-semibold transition disabled:opacity-40',
-        active ? 'bg-navy-800 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200/70',
+        'flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-semibold transition disabled:opacity-35',
+        active ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
       )}
     >
       {children}
@@ -453,21 +596,21 @@ export function Pagination({ page, totalPages, onChange, total, pageSize }) {
   );
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+    <div className="flex flex-col items-center justify-between gap-3 pt-3 sm:flex-row">
       <p className="text-xs text-slate-500">
-        Baris <span className="font-semibold text-slate-700">{formatNumber(from)}–{formatNumber(to)}</span> dari{' '}
-        <span className="font-semibold text-slate-700">{formatNumber(total)}</span>
+        Menampilkan <span className="font-semibold text-slate-800">{formatNumber(from)}–{formatNumber(to)}</span> dari{' '}
+        <span className="font-semibold text-slate-800">{formatNumber(total)}</span> formasi
       </p>
       <div className="flex items-center gap-1">
         <Btn disabled={page === 1} onClick={() => onChange(1)} label="Halaman pertama">
-          <ChevronsLeft className="h-4 w-4" />
+          <ChevronsLeft className="h-3.5 w-3.5" />
         </Btn>
         <Btn disabled={page === 1} onClick={() => onChange(page - 1)} label="Sebelumnya">
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-3.5 w-3.5" />
         </Btn>
         {pages.map((p, i) =>
           p === '…' ? (
-            <span key={`e${i}`} className="px-1 text-slate-400">
+            <span key={`e${i}`} className="px-1 text-xs text-slate-400">
               …
             </span>
           ) : (
@@ -477,10 +620,10 @@ export function Pagination({ page, totalPages, onChange, total, pageSize }) {
           ),
         )}
         <Btn disabled={page === totalPages} onClick={() => onChange(page + 1)} label="Berikutnya">
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-3.5 w-3.5" />
         </Btn>
         <Btn disabled={page === totalPages} onClick={() => onChange(totalPages)} label="Halaman terakhir">
-          <ChevronsRight className="h-4 w-4" />
+          <ChevronsRight className="h-3.5 w-3.5" />
         </Btn>
       </div>
     </div>
@@ -494,27 +637,32 @@ export function Pagination({ page, totalPages, onChange, total, pageSize }) {
 export function ResultsSkeleton({ viewMode }) {
   if (viewMode === 'grid') {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="card animate-pulse p-4">
-            <div className="flex gap-2.5">
-              <div className="h-11 w-11 rounded-xl bg-slate-200" />
+          <div key={i} className="animate-pulse rounded-xl border border-slate-200 bg-white p-5">
+            <div className="flex gap-3.5">
+              <div className="h-11 w-11 rounded-lg bg-slate-200" />
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-4/5 rounded bg-slate-200" />
-                <div className="h-3 w-3/5 rounded bg-slate-100" />
+                <div className="h-4 w-3/4 rounded bg-slate-200" />
+                <div className="h-3 w-1/2 rounded bg-slate-100" />
+                <div className="h-3 w-2/3 rounded bg-slate-100" />
               </div>
             </div>
-            <div className="mt-3 h-3 w-3/4 rounded bg-slate-100" />
-            <div className="mt-2 h-3 w-2/3 rounded bg-slate-100" />
-            <div className="mt-4 h-14 rounded-xl bg-slate-100" />
+            <div className="mt-4 space-y-2">
+              <div className="h-3 w-1/2 rounded bg-slate-100" />
+              <div className="h-5 w-40 rounded-full bg-slate-100" />
+            </div>
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <div className="h-6 w-24 rounded bg-slate-100" />
+            </div>
           </div>
         ))}
       </div>
     );
   }
   return (
-    <div className="card overflow-hidden">
-      <div className="h-11 border-b border-slate-200 bg-slate-50" />
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="h-10 border-b border-slate-100 bg-[#fafafa]" />
       {Array.from({ length: 8 }).map((_, i) => (
         <div key={i} className="flex animate-pulse items-center gap-4 border-b border-slate-100 px-4 py-4">
           <div className="h-6 w-20 rounded bg-slate-200" />
@@ -524,8 +672,7 @@ export function ResultsSkeleton({ viewMode }) {
             <div className="h-3 w-1/4 rounded bg-slate-100" />
           </div>
           <div className="hidden h-3 w-40 rounded bg-slate-100 md:block" />
-          <div className="h-6 w-16 rounded-lg bg-slate-200" />
-          <div className="h-3 w-20 rounded bg-slate-100" />
+          <div className="h-5 w-16 rounded bg-slate-200" />
         </div>
       ))}
     </div>
@@ -534,34 +681,29 @@ export function ResultsSkeleton({ viewMode }) {
 
 export function EmptyState({ onReset, hasFilters, errorMessage, onRetry }) {
   return (
-    <div className="card flex flex-col items-center px-6 py-14 text-center">
-      <div
-        className={cx(
-          'flex h-16 w-16 items-center justify-center rounded-2xl',
-          errorMessage ? 'bg-rose-50' : 'bg-slate-100',
-        )}
-      >
-        <SearchX className={cx('h-8 w-8', errorMessage ? 'text-rose-500' : 'text-slate-400')} />
+    <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-white px-6 py-14 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
+        <SearchX className="h-5 w-5 text-slate-400" />
       </div>
-      <h3 className="mt-4 text-lg font-bold text-slate-800">
+      <h3 className="mt-4 text-sm font-semibold text-slate-900">
         {errorMessage ? 'Gagal Memuat Data SSCASN' : 'Tidak Ada Formasi Ditemukan'}
       </h3>
-      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
+      <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-500">
         {errorMessage
           ? errorMessage
           : hasFilters
-            ? 'Tidak ada formasi yang cocok dengan kombinasi filter Anda pada event seleksi ini. Coba ubah atau reset filter pencarian.'
+            ? 'Tidak ada formasi yang cocok dengan kombinasi filter Anda. Coba ubah atau reset filter pencarian.'
             : 'Belum ada data formasi pada event ini.'}
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         {errorMessage && onRetry && (
-          <button onClick={onRetry} className="btn-primary">
-            <RefreshCw className="h-4 w-4" /> Coba Muat Ulang
+          <button type="button" onClick={onRetry} className="btn-blue">
+            <RefreshCw className="h-3.5 w-3.5" /> Coba Muat Ulang
           </button>
         )}
         {hasFilters && (
-          <button onClick={onReset} className="btn-primary">
-            <RotateCcw className="h-4 w-4" /> Reset Semua Filter
+          <button type="button" onClick={onReset} className="btn-outline">
+            <RotateCcw className="h-3.5 w-3.5" /> Reset Semua Filter
           </button>
         )}
       </div>

@@ -33,7 +33,7 @@ export const MAX_PRODI_OPTIONS = [
 ];
 
 export const SORT_OPTIONS = [
-  { value: 'saingan_asc', label: 'Saingan Prodi Paling Sedikit', hint: '0 saingan (khusus 1 jurusan) di urutan teratas' },
+  { value: 'saingan_asc', label: 'Peluang Terbesar (Minim Saingan)', hint: '0 saingan (khusus 1 jurusan) di urutan teratas' },
   { value: 'kebutuhan', label: 'Kebutuhan Terbanyak', hint: 'Jumlah kursi / alokasi tertinggi' },
   { value: 'gaji_desc', label: 'Estimasi Gaji Tertinggi', hint: 'Batas atas penghasilan tertinggi' },
   { value: 'gaji_asc', label: 'Estimasi Gaji Terendah', hint: 'Batas bawah penghasilan terendah' },
