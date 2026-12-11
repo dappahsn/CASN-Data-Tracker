@@ -126,6 +126,14 @@ export function PortalHeader({
 
             <button
               type="button"
+              onClick={() => onSelectTab('pelamar')}
+              className={navBtnCls(activeTab === 'pelamar')}
+            >
+              Pelamar
+            </button>
+
+            <button
+              type="button"
               onClick={() => onSelectTab('statistik')}
               className={navBtnCls(activeTab === 'statistik')}
             >
@@ -284,6 +292,16 @@ export function PortalHeader({
                     {compareCount}/2
                   </span>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('pelamar');
+                  setMobileMenuOpen(false);
+                }}
+                className={cx('w-full text-left', navBtnCls(activeTab === 'pelamar'))}
+              >
+                Pelamar
               </button>
               <button
                 type="button"

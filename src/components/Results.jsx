@@ -16,6 +16,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { formatRatio } from '../data/pelamarInstansi';
 import { SORT_OPTIONS, TINGKAT_LABEL } from '../data/references';
 import { cx, formatGajiRange, formatNumber, formatRupiahShort, formatUsiaRange, getProdiCompetition } from '../lib/utils';
 import { InstansiLogo, JenisFormasiBadge, PengadaanBadge, ProdiCompetitionBadge } from './ui';
@@ -354,6 +355,7 @@ function OpportunityDotPill({ formation }) {
 export function ResultsGrid({
   rows,
   activeProdiQuery = '',
+  instansiPelamarMap,
   isWatched,
   compareSlot,
   onSetCompareSlot,
@@ -367,6 +369,7 @@ export function ResultsGrid({
         const slot = compareSlot(f.id);
         const ribbon = getCornerRibbon(f);
         const RibbonIcon = ribbon?.icon;
+        const instStat = instansiPelamarMap?.get(f.instansiLower);
 
         return (
           <article
@@ -434,6 +437,17 @@ export function ResultsGrid({
                 <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
                   Prodi: {f.isSemuaJurusan ? 'Semua' : formatNumber(f.totalProdi || 1)}
                 </span>
+                {instStat?.rasioSubmit != null && (
+                  <span
+                    className={cx(
+                      'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                      instStat.competition.badge,
+                    )}
+                    title={`Agregat Instansi (11 Des 2026, 12.30 WIB): ${formatNumber(instStat.pelamar)} pelamar, ${formatNumber(instStat.submit)} submit untuk ${formatNumber(instStat.totalKursi)} kursi (${formatNumber(instStat.jumlahFormasi)} formasi)`}
+                  >
+                    Submit Instansi: {formatRatio(instStat.rasioSubmit)}
+                  </span>
+                )}
               </div>
               <div>
                 <OpportunityDotPill formation={f} />
@@ -470,6 +484,7 @@ export function ResultsGrid({
 export function ResultsTable({
   rows,
   activeProdiQuery = '',
+  instansiPelamarMap,
   isWatched,
   compareSlot,
   onSetCompareSlot,
@@ -496,6 +511,7 @@ export function ResultsTable({
           <tbody className="divide-y divide-slate-100">
             {rows.map((f) => {
               const slot = compareSlot(f.id);
+              const instStat = instansiPelamarMap?.get(f.instansiLower);
               return (
                 <tr
                   key={f.id}
@@ -520,6 +536,18 @@ export function ResultsTable({
                         <p className="mt-0.5 truncate text-xs text-slate-500" title={f.instansi}>
                           {f.instansi}
                         </p>
+                        {instStat?.rasioSubmit != null && (
+                          <p
+                            className="mt-0.5 text-[11px] font-medium tabular-nums text-slate-500"
+                            title="Data agregat tingkat instansi (11 Des 2026, 12.30 WIB)"
+                          >
+                            Submit Instansi{' '}
+                            <span className="font-semibold text-slate-700">
+                              {formatRatio(instStat.rasioSubmit)}
+                            </span>{' '}
+                            · {formatNumber(instStat.submit)} submit
+                          </p>
+                        )}
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           <PengadaanBadge value={f.pengadaan} />
                           <JenisFormasiBadge value={f.jenisFormasi} showUmum />

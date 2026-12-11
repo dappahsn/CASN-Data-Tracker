@@ -321,3 +321,43 @@ export function exportToCsv(rows, { delimiter = ';', filename } = {}) {
   const safeName = String(filename || `daftar-formasi-sscasn-${stamp}.csv`).replace(/[^a-zA-Z0-9._-]/g, '_');
   downloadFile(csv, safeName, 'text/csv;charset=utf-8');
 }
+
+export function exportPelamarCsv(rows, { delimiter = ';', filename } = {}) {
+  const safeDelimiter = delimiter === ',' ? ',' : ';';
+  const headers = [
+    'No',
+    'Instansi',
+    'Jumlah Formasi',
+    'Total Kuota Kursi',
+    'Pelamar',
+    'Submit',
+    'Belum Submit',
+    'Persentase Submit (%)',
+    'Rasio Pelamar per Kursi',
+    'Rasio Submit per Kursi',
+    'Kategori Keketatan',
+  ];
+
+  const lines = rows.map((r, idx) =>
+    [
+      idx + 1,
+      r.instansi,
+      r.jumlahFormasi ?? 0,
+      r.totalKursi ?? 0,
+      r.pelamar ?? 0,
+      r.submit ?? 0,
+      r.belumSubmit ?? 0,
+      Number.isFinite(r.submitRatePct) ? r.submitRatePct.toFixed(1) : '0.0',
+      Number.isFinite(r.rasioPelamar) ? `1:${r.rasioPelamar.toFixed(1)}` : '-',
+      Number.isFinite(r.rasioSubmit) ? `1:${r.rasioSubmit.toFixed(1)}` : '-',
+      r.competition?.label || '',
+    ]
+      .map(escapeSafeCsvCell)
+      .join(safeDelimiter),
+  );
+
+  const csv = '\uFEFF' + [headers.map(escapeSafeCsvCell).join(safeDelimiter), ...lines].join('\r\n');
+  const stamp = new Date().toISOString().slice(0, 10);
+  const safeName = String(filename || `pelamar-submit-instansi-casn-${stamp}.csv`).replace(/[^a-zA-Z0-9._-]/g, '_');
+  downloadFile(csv, safeName, 'text/csv;charset=utf-8');
+}

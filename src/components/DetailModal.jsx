@@ -16,6 +16,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { PELAMAR_INSTANSI_SHORT_DATE, formatRatio } from '../data/pelamarInstansi';
 import { SSCASN_DAFTAR_URL, SSCASN_FORMASI_URL } from '../data/references';
 import { useFormationDetail } from '../hooks/useFormationDetail';
 import { cx, formatGajiRange, formatNumber, formatUsiaRange, getProdiCompetition } from '../lib/utils';
@@ -41,6 +42,7 @@ function StatBox({ icon: Icon, label, value }) {
 export default function DetailModal({
   formation: f,
   activeProdiQuery = '',
+  instansiPelamarMap,
   onClose,
   isWatched,
   onToggleWatch,
@@ -62,6 +64,7 @@ export default function DetailModal({
 
   const watched = isWatched(f.id);
   const slot = compareSlot(f.id);
+  const instStat = instansiPelamarMap?.get(f.instansiLower);
   const isRegistrationOpen = /casn nasional/i.test(f.namaEvent);
   const jobdesc = detail?.jobdesc || '';
   const persyaratan = detail?.persyaratan || [];
@@ -181,6 +184,65 @@ export default function DetailModal({
           <StatBox icon={CalendarDays} label="Rentang Usia" value={formatUsiaRange(f)} />
           <StatBox icon={Wallet} label="Estimasi Gaji" value={formatGajiRange(f, { full: true })} />
         </div>
+
+        {instStat && (
+          <section className="rounded-xl border border-slate-200/90 bg-[#fafafb] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Statistik Pelamar Tingkat Instansi
+                </h3>
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  Data BKN hingga {PELAMAR_INSTANSI_SHORT_DATE}
+                </p>
+              </div>
+              <span
+                className={cx(
+                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums',
+                  instStat.competition.badge,
+                )}
+              >
+                <span className={cx('h-1.5 w-1.5 rounded-full', instStat.competition.dot)} />
+                {formatRatio(instStat.rasioSubmit)} · {instStat.competition.label}
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="rounded-lg border border-slate-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase text-slate-400">Kursi Instansi</p>
+                <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">
+                  {formatNumber(instStat.totalKursi)}
+                </p>
+                <p className="text-[10px] text-slate-400">{formatNumber(instStat.jumlahFormasi)} formasi</p>
+              </div>
+              <div className="rounded-lg border border-slate-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase text-slate-400">Pelamar</p>
+                <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">
+                  {formatNumber(instStat.pelamar)}
+                </p>
+                <p className="text-[10px] text-slate-400">{formatRatio(instStat.rasioPelamar)}</p>
+              </div>
+              <div className="rounded-lg border border-slate-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase text-slate-400">Submit (Final)</p>
+                <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">
+                  {formatNumber(instStat.submit)}
+                </p>
+                <p className="text-[10px] text-slate-400">{instStat.submitRatePct.toFixed(1)}% submit</p>
+              </div>
+              <div className="rounded-lg border border-slate-200/80 bg-white px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase text-slate-400">Rasio Submit</p>
+                <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">
+                  {formatRatio(instStat.rasioSubmit)}
+                </p>
+                <p className="text-[10px] text-slate-400">per kursi instansi</p>
+              </div>
+            </div>
+
+            <p className="mt-2.5 text-[11px] text-slate-400">
+              Data agregat seluruh formasi pada instansi ini, bukan per jabatan tunggal.
+            </p>
+          </section>
+        )}
 
         <section>
           <h3 className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">

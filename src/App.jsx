@@ -5,6 +5,7 @@ import DetailModal from './components/DetailModal';
 import FilterSidebarCard, { DEFAULT_FILTERS, countActiveFilters } from './components/FilterPanel';
 import { PortalFooter } from './components/Footer';
 import { PageTitleBanner, PortalHeader } from './components/Header';
+import { PelamarPanel } from './components/PelamarPanel';
 import {
   EmptyState,
   Pagination,
@@ -16,9 +17,10 @@ import {
 import { StatsOverviewPanel, UnifiedSummaryCard, computeStats } from './components/Stats';
 import { Toast } from './components/ui';
 import WatchlistDrawer from './components/WatchlistDrawer';
+import { buildInstansiPelamarStats } from './data/pelamarInstansi';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { fetchOfficialEvents, fetchOfficialFormasi } from './lib/api';
-import { cx, exportToCsv, formatNumber, matchesPendidikanQuery } from './lib/utils';
+import { cx, exportPelamarCsv, exportToCsv, formatNumber, matchesPendidikanQuery } from './lib/utils';
 
 const MAX_WATCHLIST_ITEMS = 200;
 const ALLOWED_PAGE_SIZES = new Set([12, 18, 24, 48, 96]);
@@ -171,6 +173,16 @@ export default function App() {
     return Array.from(byId.values()).filter((f) => watchedMap.has(f.id));
   }, [formations, deferredFilters.watchlistOnly, watchlist, watchedMap]);
 
+  const activeEvent = useMemo(
+    () => events.find((e) => e.event_id === activeEventId) || events[0] || null,
+    [events, activeEventId],
+  );
+
+  const instansiPelamarStats = useMemo(
+    () => buildInstansiPelamarStats(formations, activeEvent?.nama_event),
+    [formations, activeEvent?.nama_event],
+  );
+
   // Indeks O(N) tunggal untuk ribuan Program Studi & puluhan Instansi resmi BKN
   const { prodiOptions, prodiCounts, instansiOptions, instansiCounts, quickCounts, totalEventKursi } = useMemo(() => {
     const pCounts = {};
@@ -245,11 +257,22 @@ export default function App() {
       matched.push(f);
     }
 
+    const instMap = instansiPelamarStats.byInstansiLower;
     matched.sort((a, b) => {
       if (fState.sort === 'saingan_asc') {
         const sa = a.sainganProdi ?? Number.MAX_SAFE_INTEGER;
         const sb = b.sainganProdi ?? Number.MAX_SAFE_INTEGER;
         return sa - sb || (b.kebutuhan || 0) - (a.kebutuhan || 0);
+      }
+      if (fState.sort === 'instansi_rasio_asc') {
+        const ra = instMap.get(a.instansiLower)?.rasioSubmit ?? Number.MAX_SAFE_INTEGER;
+        const rb = instMap.get(b.instansiLower)?.rasioSubmit ?? Number.MAX_SAFE_INTEGER;
+        return ra - rb || (b.kebutuhan || 0) - (a.kebutuhan || 0);
+      }
+      if (fState.sort === 'instansi_rasio_desc') {
+        const ra = instMap.get(a.instansiLower)?.rasioSubmit ?? -1;
+        const rb = instMap.get(b.instansiLower)?.rasioSubmit ?? -1;
+        return rb - ra || (b.kebutuhan || 0) - (a.kebutuhan || 0);
       }
       if (fState.sort === 'saingan_desc') {
         const sa = a.sainganProdi ?? -1;
@@ -273,7 +296,7 @@ export default function App() {
     });
 
     return matched;
-  }, [sourceRows, deferredFilters]);
+  }, [sourceRows, deferredFilters, instansiPelamarStats.byInstansiLower]);
 
   const stats = useMemo(() => computeStats(filteredRows), [filteredRows]);
 
@@ -368,18 +391,39 @@ export default function App() {
     [filteredRows, notify],
   );
 
-  const activeFilterCount = countActiveFilters(filters);
-  const activeEvent = useMemo(
-    () => events.find((e) => e.event_id === activeEventId) || events[0] || null,
-    [events, activeEventId],
+  const handleExportPelamarCsv = useCallback(
+    (rows, delimiter = ';') => {
+      if (!rows?.length) return;
+      exportPelamarCsv(rows, { delimiter });
+      notify(`Mengunduh data pelamar & submit ${formatNumber(rows.length)} instansi ke CSV.`, 'success');
+    },
+    [notify],
   );
+
+  const handleInspectInstansi = useCallback((instansiName) => {
+    setFilters({ ...DEFAULT_FILTERS, instansi: instansiName });
+    setActiveTab('formasi');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleSwitchToNasional = useCallback(() => {
+    const nasional = events.find((e) => /casn nasional/i.test(e.nama_event)) || events[0];
+    if (nasional) {
+      handleSelectEvent(nasional.event_id);
+    }
+  }, [events, handleSelectEvent]);
+
+  const activeFilterCount = countActiveFilters(filters);
+  const isNasionalEvent = /casn nasional/i.test(activeEvent?.nama_event || '');
 
   const bannerTitle =
     activeTab === 'compare'
       ? 'Bandingkan Formasi'
-      : activeTab === 'statistik'
-        ? 'Statistik Formasi'
-        : 'Formasi CASN';
+      : activeTab === 'pelamar'
+        ? 'Pelamar & Submit Instansi'
+        : activeTab === 'statistik'
+          ? 'Statistik Formasi'
+          : 'Formasi CASN';
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
@@ -417,11 +461,23 @@ export default function App() {
           </div>
         )}
 
+        {activeTab === 'pelamar' && (
+          <PelamarPanel
+            stats={instansiPelamarStats}
+            loading={loading}
+            isNasionalEvent={isNasionalEvent}
+            onSwitchToNasional={handleSwitchToNasional}
+            onInspectInstansi={handleInspectInstansi}
+            onExportCsv={handleExportPelamarCsv}
+          />
+        )}
+
         {activeTab === 'compare' && (
           <CompareSplitView
             pair={comparePair}
             candidateRows={filteredRows.length > 0 ? filteredRows : formations}
             watchlist={watchlist}
+            instansiPelamarMap={instansiPelamarStats.byInstansiLower}
             onSetSlot={handleSetCompareSlot}
             onSwap={handleSwapCompare}
             onClearAll={handleClearCompare}
@@ -491,6 +547,7 @@ export default function App() {
                   <ResultsGrid
                     rows={pagedRows}
                     activeProdiQuery={filters.prodi}
+                    instansiPelamarMap={instansiPelamarStats.byInstansiLower}
                     isWatched={isWatched}
                     compareSlot={compareSlot}
                     onSetCompareSlot={handleSetCompareSlot}
@@ -501,6 +558,7 @@ export default function App() {
                   <ResultsTable
                     rows={pagedRows}
                     activeProdiQuery={filters.prodi}
+                    instansiPelamarMap={instansiPelamarStats.byInstansiLower}
                     isWatched={isWatched}
                     compareSlot={compareSlot}
                     onSetCompareSlot={handleSetCompareSlot}
@@ -544,6 +602,7 @@ export default function App() {
       <DetailModal
         formation={selectedFormation}
         activeProdiQuery={filters.prodi}
+        instansiPelamarMap={instansiPelamarStats.byInstansiLower}
         onClose={() => setSelectedFormation(null)}
         isWatched={isWatched}
         onToggleWatch={handleToggleWatch}

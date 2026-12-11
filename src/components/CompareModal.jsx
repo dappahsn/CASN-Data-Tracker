@@ -16,6 +16,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { formatRatio } from '../data/pelamarInstansi';
 import { SSCASN_DAFTAR_URL } from '../data/references';
 import { useFormationDetail } from '../hooks/useFormationDetail';
 import {
@@ -371,6 +372,7 @@ export function CompareSplitView({
   pair,
   candidateRows = [],
   watchlist = [],
+  instansiPelamarMap,
   onSetSlot,
   onSwap,
   onClearAll,
@@ -399,6 +401,8 @@ export function CompareSplitView({
 
   const leftPc = left ? getProdiCompetition(left) : null;
   const rightPc = right ? getProdiCompetition(right) : null;
+  const leftInstStat = left ? instansiPelamarMap?.get(left.instansiLower) : null;
+  const rightInstStat = right ? instansiPelamarMap?.get(right.instansiLower) : null;
 
   let leftWins = 0;
   let rightWins = 0;
@@ -560,6 +564,16 @@ export function CompareSplitView({
                 higherIsBetter
                 diffText={diffGajiMax}
               />
+              {(leftInstStat?.rasioSubmit != null || rightInstStat?.rasioSubmit != null) && (
+                <MetricTugRow
+                  label="Rasio Submit Instansi (11 Des 2026)"
+                  leftDisplay={leftInstStat ? formatRatio(leftInstStat.rasioSubmit) : '-'}
+                  rightDisplay={rightInstStat ? formatRatio(rightInstStat.rasioSubmit) : '-'}
+                  leftNum={leftInstStat?.rasioSubmit ?? null}
+                  rightNum={rightInstStat?.rasioSubmit ?? null}
+                  higherIsBetter={false}
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-3 pt-1 md:grid-cols-2">
@@ -572,6 +586,27 @@ export function CompareSplitView({
                 <span className="font-semibold text-slate-900">{formatUsiaRange(right)}</span>
               </div>
             </div>
+
+            {(leftInstStat || rightInstStat) && (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-[#fafafb] px-3.5 py-2 text-xs">
+                  <span className="font-medium text-slate-500">Pelamar / Submit Instansi Kiri</span>
+                  <span className="font-semibold tabular-nums text-slate-900">
+                    {leftInstStat
+                      ? `${formatNumber(leftInstStat.pelamar)} / ${formatNumber(leftInstStat.submit)} (${formatNumber(leftInstStat.totalKursi)} kursi)`
+                      : 'Tidak terdata'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-[#fafafb] px-3.5 py-2 text-xs">
+                  <span className="font-medium text-slate-500">Pelamar / Submit Instansi Kanan</span>
+                  <span className="font-semibold tabular-nums text-slate-900">
+                    {rightInstStat
+                      ? `${formatNumber(rightInstStat.pelamar)} / ${formatNumber(rightInstStat.submit)} (${formatNumber(rightInstStat.totalKursi)} kursi)`
+                      : 'Tidak terdata'}
+                  </span>
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Lokasi */}

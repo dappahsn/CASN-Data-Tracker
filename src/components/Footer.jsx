@@ -112,6 +112,15 @@ export function PortalFooter({
               <li>
                 <button
                   type="button"
+                  onClick={() => navigateTab('pelamar')}
+                  className="transition hover:text-blue-600"
+                >
+                  Pelamar &amp; Submit
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
                   onClick={() => navigateTab('statistik')}
                   className="transition hover:text-blue-600"
                 >
