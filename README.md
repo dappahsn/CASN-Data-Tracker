@@ -115,6 +115,8 @@ Seluruh lapisan backend dan frontend telah melalui audit serta pengerasan keaman
 
 ```text
 CASN-Data-Tracker/
+├── api/
+│   └── index.js                # Entrypoint Vercel Serverless (Web Standard + HTTP Streaming)
 ├── public/
 │   ├── brand-dark.svg          # Logo horizontal mode gelap (untuk README / dokumentasi)
 │   ├── brand-light.svg         # Logo horizontal mode terang (untuk README / dokumentasi)
@@ -151,6 +153,7 @@ CASN-Data-Tracker/
 ├── .gitignore
 ├── index.html
 ├── package.json
+├── vercel.json                 # Konfigurasi deploy Vercel (Vite + Singapore sin1 + rewrites)
 ├── vite.config.js
 └── README.md
 ```
@@ -215,25 +218,17 @@ Server produksi (`node server/index.js`) akan menyajikan hasil build dari folder
 
 ## Panduan Hosting / Deployment Produksi
 
-Karena **CASNhub** mengandalkan proses Node.js aktif untuk gateway `/api/sscasn/*` dan cache memori:
-- **Gunakan platform Node.js Web Service atau VPS** (jangan gunakan static-only hosting seperti GitHub Pages).
-- **Pilih region `Singapore` atau VPS Indonesia** agar koneksi ke `api-rekrutmen.bkn.go.id` stabil, cepat, dan tidak terblokir firewall regional.
+Karena **CASNhub** menggunakan arsitektur hybrid frontend + API gateway `/api/sscasn/*` (dengan streaming untuk puluhan ribu data formasi BKN):
+- **Gunakan platform yang mendukung Node.js / Streaming Serverless Function** (jangan gunakan static-only hosting seperti GitHub Pages).
+- **Pilih region `Singapore`** agar koneksi ke `api-rekrutmen.bkn.go.id` stabil, cepat, dan tidak terblokir firewall regional.
 
-### Opsi A — Render / Railway (Cepat via GitHub)
-1. Push repository ke GitHub (sudah tersedia `render.yaml` siap pakai untuk Render Free tier).
-2. Buat **Web Service** baru (atau gunakan Blueprint `render.yaml`) dan arahkan ke repository tersebut dengan **Region: Singapore**.
-3. Konfigurasi perintah build & start:
-   - **Build Command**: `npm ci --include=dev && npm run build`
-   - **Start Command**: `npm start`
-4. Tambahkan **Environment Variables**:
-   ```env
-   HOST=0.0.0.0
-   TRUST_PROXY=1
-   NODE_ENV=production
-   MAX_CACHED_EVENTS=2
-   ```
+### Opsi A — Vercel (100% Gratis & Tanpa Kartu Kredit — Direkomendasikan)
+Repository ini sudah dilengkapi [`vercel.json`](./vercel.json) (region `sin1` Singapore, 60 detik timeout) dan [`api/index.js`](./api/index.js) (HTTP streaming agar 28.000+ data formasi mengalir lancar).
+1. Push repository ke GitHub (`git push -u origin main`).
+2. Buka **[vercel.com](https://vercel.com)** → login dengan akun **GitHub** Anda (tanpa perlu kartu kredit).
+3. Klik **Add New... → Project** → pilih repository `dappahsn/CASN-Data-Tracker` → klik **Import** → langsung klik **Deploy**.
 
-### Opsi B — VPS Ubuntu + PM2 + Nginx
+### Opsi B — VPS Ubuntu + PM2 + Nginx (Untuk Trafik Tinggi)
 1. Build aplikasi di server:
    ```bash
    npm ci

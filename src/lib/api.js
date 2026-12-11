@@ -127,7 +127,7 @@ export async function fetchOfficialFormationDetail(eventId, formationId, { signa
     `/api/sscasn/detail/${encodeURIComponent(eventId)}/${encodeURIComponent(formationId)}`,
     {
       headers: { Accept: 'application/json' },
-      signal: withTimeoutSignal(signal, 15_000),
+      signal: withTimeoutSignal(signal, CLIENT_TIMEOUT_MS),
     },
   );
   const json = await res.json().catch(() => null);

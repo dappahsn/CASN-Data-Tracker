@@ -24,8 +24,18 @@ const UPSTREAM_TIMEOUT_MS = 25_000; // Timeout 25 detik ke server BKN
 const MAX_UPSTREAM_BYTES = 100 * 1024 * 1024; // Batas proteksi memori payload upstream (100 MB)
 const MAX_CACHED_EVENTS = Math.max(1, Math.min(8, Number(process.env.MAX_CACHED_EVENTS) || 2)); // Batas event di RAM (hemat memori untuk container 512 MB)
 
-const checkApiRateLimit = createRateLimiter({ windowMs: 60_000, maxRequests: 120 });
+export const checkApiRateLimit = createRateLimiter({ windowMs: 60_000, maxRequests: 120 });
 let lastForcedRefreshAt = 0;
+
+export function resolveForceRefresh(wantsRefresh) {
+  const now = Date.now();
+  // Batasi ?refresh=1 agar tidak bisa membanjiri server upstream BKN
+  const force = Boolean(wantsRefresh) && now - lastForcedRefreshAt >= REFRESH_COOLDOWN_MS;
+  if (force) {
+    lastForcedRefreshAt = now;
+  }
+  return force;
+}
 
 let eventsCache = { data: null, fetchedAt: 0, inflight: null };
 const spfCache = new Map(); // eventId -> { slimJson, slimGzip, byId: Map, count, fetchedAt, inflight }
@@ -278,7 +288,7 @@ function sendJson(res, status, obj, extraHeaders = {}) {
   res.end(body);
 }
 
-function toSafePublicErrorMessage(err) {
+export function toSafePublicErrorMessage(err) {
   const code = String(err?.message || '');
   if (code === 'INVALID_EVENT_ID' || code === 'INVALID_IDENTIFIER') {
     return 'Parameter permintaan tidak valid.';
@@ -345,12 +355,7 @@ export function createSscasnApiMiddleware({ isDev = false } = {}) {
 
     const url = new URL(req.url, 'http://localhost');
     const wantsRefresh = url.searchParams.get('refresh') === '1';
-    const now = Date.now();
-    // Batasi ?refresh=1 agar tidak bisa membanjiri server upstream BKN
-    const force = wantsRefresh && now - lastForcedRefreshAt >= REFRESH_COOLDOWN_MS;
-    if (force) {
-      lastForcedRefreshAt = now;
-    }
+    const force = resolveForceRefresh(wantsRefresh);
 
     const parts = url.pathname.replace(/^\/api\/sscasn\//, '').split('/').filter(Boolean);
 
