@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 48" width="188" height="48">
+  <defs>
+    <linearGradient id="casnhub-arc-dark" x1="5" y1="5" x2="30" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="52%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <linearGradient id="casnhub-node-dark" x1="29" y1="16" x2="37" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(4 4)">
+    <path
+      d="M 26.61 8.84 A 13.8 13.8 0 1 0 26.61 31.16"
+      fill="none"
+      stroke="url(#casnhub-arc-dark)"
+      stroke-width="6"
+      stroke-linecap="round"
+    />
+    <path
+      d="M 15.4 14.8 L 21 20 L 15.4 25.2 M 21 20 L 33.2 20"
+      fill="none"
+      stroke="#e2e8f0"
+      stroke-width="2.7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <circle cx="15.4" cy="14.8" r="2.4" fill="#e2e8f0" />
+    <circle cx="15.4" cy="25.2" r="2.4" fill="#e2e8f0" />
+    <circle cx="21" cy="20" r="2.85" fill="#93c5fd" />
+    <circle cx="33.2" cy="20" r="4.3" fill="url(#casnhub-node-dark)" />
+    <circle cx="33.2" cy="20" r="1.65" fill="#ffffff" />
+  </g>
+
+  <text
+    x="52"
+    y="33"
+    font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+    font-size="27"
+    letter-spacing="-0.8"
+  >
+    <tspan font-weight="800" fill="#f8fafc">CASN</tspan><tspan font-weight="600" fill="#38bdf8" dx="1">hub</tspan>
+  </text>
+</svg>

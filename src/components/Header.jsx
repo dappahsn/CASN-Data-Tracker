@@ -60,7 +60,6 @@ export function PortalHeader({
         <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 sm:px-6">
           <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
             <span>SSCASN BKN</span>
-            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">RESMI</span>
           </span>
           <span className="hidden text-slate-300 sm:inline">|</span>
           <span className="hidden text-slate-500 sm:inline">Data Tersinkron Portal Rekrutmen</span>

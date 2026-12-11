@@ -1,9 +1,9 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Filter } from 'lucide-react';
-import { BrandLogo } from './components/BrandLogo';
 import { CompareBar, CompareSplitView } from './components/CompareModal';
 import DetailModal from './components/DetailModal';
 import FilterSidebarCard, { DEFAULT_FILTERS, countActiveFilters } from './components/FilterPanel';
+import { PortalFooter } from './components/Footer';
 import { PageTitleBanner, PortalHeader } from './components/Header';
 import {
   EmptyState,
@@ -409,12 +409,7 @@ export default function App() {
         error={error}
       />
 
-      <main
-        className={cx(
-          'mx-auto w-full max-w-[1160px] flex-1 px-4 py-7 sm:px-6',
-          activeTab !== 'compare' && compareCount > 0 && 'pb-28',
-        )}
-      >
+      <main className="mx-auto w-full max-w-[1160px] flex-1 px-4 py-7 sm:px-6">
         {activeTab === 'statistik' && (
           <div className="space-y-5">
             <UnifiedSummaryCard stats={stats} filters={filters} fetchedAt={fetchedAt} loading={loading} />
@@ -529,16 +524,12 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-slate-100 bg-white py-5 text-xs text-slate-400">
-        <div className="mx-auto flex max-w-[1160px] flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
-            <BrandLogo size="sm" />
-            <span className="hidden text-slate-300 sm:inline">·</span>
-            <span>Data formasi tersinkron langsung dengan portal resmi SSCASN BKN.</span>
-          </div>
-          <span>Menampilkan {formatNumber(formations.length)} formasi pada event aktif</span>
-        </div>
-      </footer>
+      <PortalFooter
+        formationCount={formations.length}
+        onSelectTab={setActiveTab}
+        onOpenWatchlist={() => setWatchlistOpen(true)}
+        extraBottomPadding={activeTab !== 'compare' && compareCount > 0}
+      />
 
       {activeTab !== 'compare' && (
         <CompareBar
