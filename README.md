@@ -200,11 +200,13 @@ Server produksi (`node server/index.js`) akan menyajikan hasil build dari folder
 | `HOST` | `localhost` | Alamat bind server. Setel ke **`0.0.0.0`** saat deploy di cloud container/PaaS. |
 | `TRUST_PROXY` | *(kosong)* | Setel ke **`1`** apabila berada di balik reverse proxy (Nginx, Cloudflare, Railway, Render) agar rate limiter membaca IP asli dari `X-Forwarded-For`. |
 | `NODE_ENV` | *(kosong)* | Setel ke `production` pada lingkungan produksi. |
+| `MAX_CACHED_EVENTS` | `2` | Batas maksimum event formasi yang disimpan di cache RAM (disarankan `2` untuk tier 512 MB). |
 
 ### Endpoint Backend Internal
 
 | Method & Path | Keterangan |
 | :--- | :--- |
+| `GET /api/health` | Endpoint health check server (`{"status":"ok"}`) untuk monitoring / Render. |
 | `GET /api/sscasn/events` | Mengambil daftar event seleksi CASN aktif (mendukung `?refresh=1` dengan cooldown 60 detik). |
 | `GET /api/sscasn/formasi/:eventId` | Mengambil daftar formasi terkompresi/normalisasi untuk `eventId` tertentu (cache 15 menit). |
 | `GET /api/sscasn/detail/:eventId/:formationId` | Mengambil detail lengkap formasi termasuk dokumen persyaratan, uraian tugas, dan keahlian. |
@@ -217,17 +219,18 @@ Karena **CASNhub** mengandalkan proses Node.js aktif untuk gateway `/api/sscasn/
 - **Gunakan platform Node.js Web Service atau VPS** (jangan gunakan static-only hosting seperti GitHub Pages).
 - **Pilih region `Singapore` atau VPS Indonesia** agar koneksi ke `api-rekrutmen.bkn.go.id` stabil, cepat, dan tidak terblokir firewall regional.
 
-### Opsi A — Railway / Render (Cepat via GitHub)
-1. Push repository ke GitHub.
-2. Buat **Web Service** baru dan arahkan ke repository tersebut dengan **Region: Singapore**.
+### Opsi A — Render / Railway (Cepat via GitHub)
+1. Push repository ke GitHub (sudah tersedia `render.yaml` siap pakai untuk Render Free tier).
+2. Buat **Web Service** baru (atau gunakan Blueprint `render.yaml`) dan arahkan ke repository tersebut dengan **Region: Singapore**.
 3. Konfigurasi perintah build & start:
-   - **Build Command**: `npm ci && npm run build`
+   - **Build Command**: `npm ci --include=dev && npm run build`
    - **Start Command**: `npm start`
 4. Tambahkan **Environment Variables**:
    ```env
    HOST=0.0.0.0
    TRUST_PROXY=1
    NODE_ENV=production
+   MAX_CACHED_EVENTS=2
    ```
 
 ### Opsi B — VPS Ubuntu + PM2 + Nginx

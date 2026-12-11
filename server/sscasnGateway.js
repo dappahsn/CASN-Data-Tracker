@@ -22,7 +22,7 @@ const CACHE_TTL_MS = 15 * 60 * 1000; // 15 menit
 const REFRESH_COOLDOWN_MS = 60 * 1000; // Cooldown 60 detik untuk ?refresh=1 agar tidak disalahgunakan untuk DDoS
 const UPSTREAM_TIMEOUT_MS = 25_000; // Timeout 25 detik ke server BKN
 const MAX_UPSTREAM_BYTES = 100 * 1024 * 1024; // Batas proteksi memori payload upstream (100 MB)
-const MAX_CACHED_EVENTS = 8; // Batas maksimum event tersimpan di memori (LRU)
+const MAX_CACHED_EVENTS = Math.max(1, Math.min(8, Number(process.env.MAX_CACHED_EVENTS) || 2)); // Batas event di RAM (hemat memori untuk container 512 MB)
 
 const checkApiRateLimit = createRateLimiter({ windowMs: 60_000, maxRequests: 120 });
 let lastForcedRefreshAt = 0;
@@ -89,6 +89,7 @@ async function fetchUpstreamJson(url) {
     chunks.push(chunk);
   }
   const text = Buffer.concat(chunks, totalBytes).toString('utf-8');
+  chunks.length = 0;
   return JSON.parse(text);
 }
 
@@ -117,16 +118,42 @@ function toSlimItem(raw) {
   };
 }
 
-function buildDetailItem(raw) {
-  const basePersyaratan = Array.isArray(raw.persyaratan) ? raw.persyaratan : [];
+function internPersyaratanList(rawList, docPool) {
+  if (!Array.isArray(rawList) || rawList.length === 0) return [];
+  const out = new Array(rawList.length);
+  for (let i = 0; i < rawList.length; i++) {
+    const d = rawList[i];
+    if (!d || typeof d !== 'object') continue;
+    const key = `${d.id ?? ''}|${d.mandatory ?? ''}|${d.wajib_label ?? ''}|${d.jenis_formasi_id ?? ''}|${d.nama ?? ''}`;
+    let shared = docPool.get(key);
+    if (!shared) {
+      shared = Object.freeze({
+        id: d.id ?? '',
+        nama: d.nama ? String(d.nama) : '',
+        mandatory: d.mandatory ?? 0,
+        ...(d.wajib_label ? { wajib_label: String(d.wajib_label) } : {}),
+        ...(d.jenis_formasi_id ? { jenis_formasi_id: String(d.jenis_formasi_id) } : {}),
+        ...(d.jenis_formasi_nama ? { jenis_formasi_nama: String(d.jenis_formasi_nama) } : {}),
+      });
+      docPool.set(key, shared);
+    }
+    out[i] = shared;
+  }
+  return out.filter(Boolean);
+}
+
+function buildDetailItem(record) {
+  const { slim, jobdesc, basePersyaratan } = record;
   const persyaratan = [
     ...basePersyaratan,
-    ...(String(raw.is_butuh_str) === '1' ? [EXTRA_STR] : []),
-    ...(raw.jenis_formasi === 'PENYANDANG DISABILITAS' ? [EXTRA_DISABILITAS_SURAT, EXTRA_DISABILITAS_VIDEO] : []),
+    ...(String(slim.is_butuh_str) === '1' ? [EXTRA_STR] : []),
+    ...(slim.jenis_formasi === 'PENYANDANG DISABILITAS'
+      ? [EXTRA_DISABILITAS_SURAT, EXTRA_DISABILITAS_VIDEO]
+      : []),
   ];
   return {
-    ...toSlimItem(raw),
-    jobdesc: raw.jobdesc ? String(raw.jobdesc) : '',
+    ...slim,
+    jobdesc,
     persyaratan,
   };
 }
@@ -172,10 +199,15 @@ export async function getEventFormasi(eventId, { force = false } = {}) {
 
   const now = Date.now();
   const cached = spfCache.get(eventId);
-  if (!force && cached?.slimJson && now - cached.fetchedAt < CACHE_TTL_MS) {
+  if (!force && cached?.slimGzip && now - cached.fetchedAt < CACHE_TTL_MS) {
     return cached;
   }
   if (cached?.inflight) return cached.inflight;
+
+  if (force && cached?.slimGzip) {
+    cached.slimGzip = null;
+    cached.byId = null;
+  }
 
   evictOldestSpfCacheIfNeeded(eventId);
   const entry = cached || {};
@@ -186,20 +218,27 @@ export async function getEventFormasi(eventId, { force = false } = {}) {
         throw new Error('UPSTREAM_INVALID_PAYLOAD');
       }
       const byId = new Map();
+      const docPool = new Map();
       const slimList = [];
       for (let i = 0; i < json.data.length; i++) {
         const item = json.data[i];
         if (!item || typeof item.id !== 'string') continue;
-        byId.set(item.id, item);
-        slimList.push(toSlimItem(item));
+        const slim = toSlimItem(item);
+        slimList.push(slim);
+        byId.set(slim.id, {
+          slim,
+          jobdesc: item.jobdesc ? String(item.jobdesc) : '',
+          basePersyaratan: internPersyaratanList(item.persyaratan, docPool),
+        });
       }
+      // Bebaskan array payload mentah agar GC segera mengklaim memori sebelum kompresi
+      json.data.length = 0;
+
       const fetchedAt = Date.now();
       const payload = JSON.stringify({ error: false, eventId, fetchedAt, count: slimList.length, data: slimList });
-      const slimBuffer = Buffer.from(payload, 'utf-8');
-      const slimGzip = zlib.gzipSync(slimBuffer, { level: zlib.constants.Z_BEST_SPEED });
+      const slimGzip = zlib.gzipSync(Buffer.from(payload, 'utf-8'), { level: zlib.constants.Z_BEST_SPEED });
 
       const next = {
-        slimJson: slimBuffer,
         slimGzip,
         byId,
         count: slimList.length,
@@ -258,6 +297,21 @@ function toSafePublicErrorMessage(err) {
  */
 export function createSscasnApiMiddleware({ isDev = false } = {}) {
   return async function sscasnApiMiddleware(req, res, next) {
+    if (req.url === '/api/health' || req.url?.startsWith('/api/health?')) {
+      applySecurityHeaders(res, { isDev });
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        sendJson(res, 405, { error: true, message: 'Metode HTTP tidak diizinkan.' }, { Allow: 'GET, HEAD' });
+        return;
+      }
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      const body = Buffer.from('{"status":"ok"}', 'utf-8');
+      res.setHeader('Content-Length', body.length);
+      res.end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
+
     if (!req.url?.startsWith('/api/sscasn/')) {
       if (typeof next === 'function') return next();
       applySecurityHeaders(res, { isDev });
@@ -323,8 +377,9 @@ export function createSscasnApiMiddleware({ isDev = false } = {}) {
           res.setHeader('Content-Length', entry.slimGzip.length);
           res.end(req.method === 'HEAD' ? undefined : entry.slimGzip);
         } else {
-          res.setHeader('Content-Length', entry.slimJson.length);
-          res.end(req.method === 'HEAD' ? undefined : entry.slimJson);
+          const plain = zlib.gunzipSync(entry.slimGzip);
+          res.setHeader('Content-Length', plain.length);
+          res.end(req.method === 'HEAD' ? undefined : plain);
         }
         return;
       }

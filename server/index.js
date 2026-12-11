@@ -10,7 +10,7 @@ import { createSscasnApiMiddleware } from './sscasnGateway.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '../dist');
 const PORT = Number(process.env.PORT) || 5173;
-const HOST = process.env.HOST || 'localhost';
+const HOST = process.env.HOST || (process.env.PORT || process.env.RENDER ? '0.0.0.0' : 'localhost');
 
 const MIME = Object.freeze({
   '.html': 'text/html; charset=utf-8',
